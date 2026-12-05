@@ -95,10 +95,13 @@ for (const { name, section } of getExports(entryFile.sourceFile)) {
 // the documented ones are listed after the exported types,
 // the other ones are shown with the types that reference them
 const exportedDeclarations = new Set(exportedNames.values());
-const internalTypes = [...declarations.values()].filter(
-  // `Omit` works like the built-in `Omit`
-  ({ name, node }) => !exportedDeclarations.has(name) && isType(node) && name !== 'Omit'
-);
+const internalTypes = declarations
+  .values()
+  .filter(
+    // `Omit` works like the built-in `Omit`
+    ({ name, node }) => name !== 'Omit' && !exportedDeclarations.has(name) && isType(node)
+  )
+  .toArray();
 const helperTypes = new Map(
   internalTypes.filter(({ doc }) => doc.summary === '').map((type) => [type.name, type])
 );
