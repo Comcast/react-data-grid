@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import GithubSlugger from 'github-slugger';
-import { SyntaxKind } from 'typescript/ast';
+import { canHaveModifiers, SyntaxKind } from 'typescript/ast';
 import type {
   FunctionDeclaration,
   InterfaceDeclaration,
@@ -67,7 +67,6 @@ const declarations = new Map<string, Declaration>();
 const exportedNames = new Map<string, string>();
 
 for (const statement of declarationsFile.sourceFile.statements) {
-  if (isImportDeclaration(statement)) continue;
   if (isExportDeclaration(statement)) {
     for (const specifier of getExportSpecifiers(statement)) {
       exportedNames.set(
@@ -75,14 +74,13 @@ for (const statement of declarationsFile.sourceFile.statements) {
         (specifier.propertyName ?? specifier.name).getText()
       );
     }
-    continue;
+  } else if (canHaveModifiers(statement) && !isImportDeclaration(statement)) {
+    const name = getDeclarationName(statement);
+    if (statement.modifiers?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword)) {
+      exportedNames.set(name, name);
+    }
+    declarations.set(name, { name, node: statement, doc: getDoc(statement) });
   }
-  const name = getDeclarationName(statement);
-  const { modifiers } = statement as InterfaceDeclaration;
-  if (modifiers?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword)) {
-    exportedNames.set(name, name);
-  }
-  declarations.set(name, { name, node: statement, doc: getDoc(statement) });
 }
 
 // group the exports by their section, in the order they are exported from the entry point
