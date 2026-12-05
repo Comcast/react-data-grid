@@ -80,13 +80,9 @@ export default defineConfig({
         command: 'tsc --build',
         cache: false
       },
-      pack: {
-        command: 'vp pack'
-      },
       // generates the API reference of the README from the declarations and JSDoc comments of `lib/index.d.ts`
       docs: {
-        dependsOn: ['pack'],
-        command: ['node scripts/generateApiDocs.ts', 'vp fmt README.md']
+        command: ['vp pack', 'node scripts/generateApiDocs.ts', 'vp fmt README.md']
       },
       'install-browsers': {
         command: isCI ? 'bash .github/install-browsers.sh' : 'playwright install --no-shell',
