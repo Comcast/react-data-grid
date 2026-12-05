@@ -81,18 +81,12 @@ export default defineConfig({
         cache: false
       },
       pack: {
-        command: 'vp pack',
-        cache: {
-          // `vp pack` cleans `lib/` before writing to it
-          input: [{ auto: true }, '!lib/**']
-        }
+        command: 'vp pack'
       },
       // generates the API reference of the README from the declarations and JSDoc comments of `lib/index.d.ts`
       docs: {
         dependsOn: ['pack'],
-        command: ['node scripts/generateApiDocs.ts', 'vp fmt README.md'],
-        // the README is both an input and the output
-        cache: false
+        command: ['node scripts/generateApiDocs.ts', 'vp fmt README.md']
       },
       'install-browsers': {
         command: isCI ? 'bash .github/install-browsers.sh' : 'playwright install --no-shell',
