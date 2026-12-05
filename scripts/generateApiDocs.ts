@@ -1,6 +1,22 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import GithubSlugger from 'github-slugger';
-import { canHaveModifiers, SyntaxKind } from 'typescript/ast';
+import {
+  canHaveModifiers,
+  isExportKeyword,
+  isFunctionDeclaration,
+  isNamedExports,
+  isExportDeclaration,
+  isFunctionTypeNode,
+  isIdentifier,
+  isImportDeclaration,
+  isInterfaceDeclaration,
+  isJSDocText,
+  isTypeAliasDeclaration,
+  isTypeLiteralNode,
+  isTypeReferenceNode,
+  isUnionTypeNode,
+  isVariableStatement
+} from 'typescript/ast';
 import type {
   FunctionDeclaration,
   InterfaceDeclaration,
@@ -15,19 +31,6 @@ import type {
   TypeLiteralNode,
   VariableStatement
 } from 'typescript/ast';
-import {
-  isExportDeclaration,
-  isFunctionTypeNode,
-  isIdentifier,
-  isImportDeclaration,
-  isInterfaceDeclaration,
-  isJSDocText,
-  isTypeAliasDeclaration,
-  isTypeLiteralNode,
-  isTypeReferenceNode,
-  isUnionTypeNode,
-  isVariableStatement
-} from 'typescript/ast/is';
 import { getLeadingCommentRanges } from 'typescript/ast/scanner';
 import { API } from 'typescript/sync';
 
@@ -76,7 +79,7 @@ for (const statement of declarationsFile.sourceFile.statements) {
     }
   } else if (canHaveModifiers(statement) && !isImportDeclaration(statement)) {
     const name = getDeclarationName(statement);
-    if (statement.modifiers?.some((modifier) => modifier.kind === SyntaxKind.ExportKeyword)) {
+    if (statement.modifiers?.some(isExportKeyword)) {
       exportedNames.set(name, name);
     }
     declarations.set(name, { name, node: statement, doc: getDoc(statement) });
@@ -261,7 +264,7 @@ function renderTags({ tags }: Doc) {
 // e.g. `RenderRowProps<R, SR>`
 function getComponentPropsType(node: Node) {
   const signature = isVariableStatement(node) ? getVariableDeclaration(node).type! : node;
-  if (!isFunctionTypeNode(signature) && signature.kind !== SyntaxKind.FunctionDeclaration) {
+  if (!isFunctionTypeNode(signature) && !isFunctionDeclaration(signature)) {
     throw new Error(`${getDeclarationName(node)} must be a function component`);
   }
   return cleanCode((signature as FunctionDeclaration).parameters[0].type!.getText());
@@ -405,8 +408,14 @@ function getMemberName(member: TypeElement) {
 }
 
 function getExportSpecifiers(node: Node) {
-  if (!isExportDeclaration(node) || node.exportClause?.kind !== SyntaxKind.NamedExports) return [];
-  return node.exportClause.elements;
+  if (
+    isExportDeclaration(node) &&
+    node.exportClause !== undefined &&
+    isNamedExports(node.exportClause)
+  ) {
+    return node.exportClause.elements;
+  }
+  return [];
 }
 
 // the exported names of the entry point in order, with the section of the comment above them, e.g. `// Hooks`
