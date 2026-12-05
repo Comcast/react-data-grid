@@ -31,7 +31,7 @@
     "prepare": "vp config"
   },
   "devDependencies": {
-    "@eslint/markdown": "^8.0.1",
+    "@eslint/markdown": "^9.0.0",
     "@faker-js/faker": "^10.3.0",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.5",
@@ -46,14 +46,14 @@
     "eslint": "^10.2.1",
     "jspdf": "^4.2.0",
     "jspdf-autotable": "^5.0.7",
-    "oxc-transform-react": "^0.157.0",
+    "oxc-transform-react": "^0.158.0",
     "playwright": "^1.65.0-beta-1793840934000",
     "publint": "^0.3.25",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "typescript": "^7.1.0-beta",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-    "vite-plus": "1.5.1",
+    "typescript": "^7.1.1-rc",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0",
     "vitest": "5.1.0",
     "vitest-browser-react": "^2.3.0"
   },
@@ -64,7 +64,7 @@
   "overrides": {
     "oxc-transform-react": "$oxc-transform-react",
     "typescript": "$typescript",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vitest": "5.1.0"
   },
   "devEngines": {
