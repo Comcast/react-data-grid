@@ -4,7 +4,6 @@ import { SyntaxKind } from 'typescript/ast';
 import type {
   FunctionDeclaration,
   InterfaceDeclaration,
-  JSDoc,
   JSDocComment,
   JSDocSeeTag,
   NodeArray,
@@ -441,7 +440,7 @@ function getExports(entry: SourceFile) {
 
 // the JSDoc comment directly before the node
 function getJSDoc(node: Node) {
-  return node.jsDoc?.at(-1) as JSDoc | undefined;
+  return node.jsDoc?.at(-1);
 }
 
 function getDoc(node: Node): Doc {
