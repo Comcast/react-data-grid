@@ -1,5 +1,9 @@
+import fs from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import module from 'node:module';
 import { resolve } from 'node:path';
+import path from 'node:path';
+import url from 'node:url';
 import react from '@vitejs/plugin-react';
 import { ecij } from 'ecij/plugin';
 import { Features } from 'lightningcss';
@@ -7,6 +11,7 @@ import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 import { playwright, type PlaywrightProviderOptions } from 'vite-plus/test/browser-playwright';
 import type { BrowserCommandContext } from 'vite-plus/test/node';
 
+import getExePath from './node_modules/typescript/lib/getExePath.js';
 import pkg from './package.json' with { type: 'json' };
 
 const isCI = process.env.CI === 'true';
@@ -19,12 +24,6 @@ async function emulateMedia(
   options: Parameters<BrowserCommandContext['page']['emulateMedia']>[0]
 ) {
   await page.emulateMedia(options);
-}
-
-// TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
-async function getTscPath(): Promise<string> {
-  const { default: getExePath } = await import('./node_modules/typescript/lib/getExePath.js');
-  return getExePath();
 }
 
 const clientImportMapId = 'virtual:client-import-map';
@@ -105,14 +104,7 @@ export default defineConfig({
         dependsOn: ['install-browsers'],
         cache: {
           // `CI` enables visual tests, `GITHUB_WORKFLOW` enables coverage
-          env: ['CI', 'GITHUB_WORKFLOW'],
-          input: [
-            { auto: true },
-            // failing tests like `test.fails()` output screenshot failures, invalidating the task cache
-            '!.vitest/**',
-            '!coverage/**',
-            '!node_modules/.cache/vite/**'
-          ]
+          env: ['CI', 'GITHUB_WORKFLOW']
         }
       },
       ci: {
@@ -251,7 +243,8 @@ export default defineConfig({
       // TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
       generator: 'tsgo',
       tsgo: {
-        path: await getTscPath()
+        // TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
+        path: getExePath({ fs, module, path, url })
       }
     },
     publint: {
@@ -350,7 +343,7 @@ export default defineConfig({
           name: 'browser',
           include: ['browser/**/*.test.*', ...(isCI ? ['visual/*.test.*'] : [])],
           browser: { enabled: true },
-          setupFiles: ['test/browser/styles.css', 'test/setupBrowser.ts', 'test/failOnConsole.ts']
+          setupFiles: ['test/styles.css', 'test/setupBrowser.ts', 'test/failOnConsole.ts']
         }
       },
       {
