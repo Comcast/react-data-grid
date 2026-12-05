@@ -59,11 +59,8 @@ interface Declaration {
 }
 
 using api = new API();
-using declarationsFile = api.createSourceFile(
-  declarationsPath,
-  await readFile(declarationsPath, 'utf-8')
-);
-using entryFile = api.createSourceFile(entryPath, await readFile(entryPath, 'utf-8'));
+using declarationsFile = api.createSourceFileFromFile(declarationsPath);
+using entryFile = api.createSourceFileFromFile(entryPath);
 
 const declarations = new Map<string, Declaration>();
 // exported name -> declared name, e.g. `Cell` -> `MemoCell`
