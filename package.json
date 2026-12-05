@@ -51,7 +51,7 @@
     "publint": "^0.3.25",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "typescript": "^7.1.0-beta",
+    "typescript": "^7.1.1-rc",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vite-plus": "1.7.0",
     "vitest": "5.1.0",
