@@ -4,8 +4,6 @@ import module from 'node:module';
 import { resolve } from 'node:path';
 import path from 'node:path';
 import url from 'node:url';
-import react from '@vitejs/plugin-react';
-import { ecij } from 'ecij/plugin';
 import { Features } from 'lightningcss';
 import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 import { playwright, type PlaywrightProviderOptions } from 'vite-plus/test/browser-playwright';
@@ -48,13 +46,17 @@ const clientImportMapPlugin: Plugin = {
 };
 
 // shared by Vite and `vp pack`
-const reactPlugin = react({
-  // warn about the code React Compiler can't compile, which fails `vp pack` with `failOnWarn`
-  compiler: { reportDiagnostics: true },
-  // `vp pack` passes the declaration files it generates through the plugin,
-  // and the compiler's TypeScript transform would strip all of their declarations
-  exclude: [/\/node_modules\//, /\.d\.ts$/]
-});
+function getReactPlugin() {
+  return import('@vitejs/plugin-react').then(({ default: react }) =>
+    react({
+      // warn about the code React Compiler can't compile, which fails `vp pack` with `failOnWarn`
+      compiler: { reportDiagnostics: true },
+      // `vp pack` passes the declaration files it generates through the plugin,
+      // and the compiler's TypeScript transform would strip all of their declarations
+      exclude: [/\/node_modules\//, /\.d\.ts$/]
+    })
+  );
+}
 
 const actionTimeout = 2000;
 const viewport = { width: 1920, height: 1080 } as const;
@@ -169,7 +171,7 @@ export default defineConfig({
   },
 
   plugins: lazyPlugins(() => [
-    ecij(),
+    import('ecij/plugin').then(({ ecij }) => ecij()),
     !isTest &&
       import('@tanstack/react-start/plugin/vite').then(({ tanstackStart }) =>
         tanstackStart({
@@ -190,7 +192,7 @@ export default defineConfig({
       ),
     !isTest && clientImportMapPlugin,
     // must come after the TanStack Start plugin
-    reactPlugin
+    getReactPlugin()
   ]),
 
   server: {
@@ -240,14 +242,19 @@ export default defineConfig({
     publint: {
       strict: true
     },
-    plugins: [
-      ecij({
-        // We add the package version as prefix to avoid style conflicts
-        // between multiple versions of RDG on the same page
-        classPrefix: `rdg-${pkg.version.replaceAll('.', '-')}-`
-      }),
-      reactPlugin
-    ]
+    // https://github.com/voidzero-dev/vite-plus/issues/2632
+    get plugins() {
+      return [
+        import('ecij/plugin').then(({ ecij }) =>
+          ecij({
+            // We add the package version as prefix to avoid style conflicts
+            // between multiple versions of RDG on the same page
+            classPrefix: `rdg-${pkg.version.replaceAll('.', '-')}-`
+          })
+        ),
+        getReactPlugin()
+      ];
+    }
   },
 
   test: {
