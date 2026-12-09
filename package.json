@@ -39,8 +39,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
-    "@vitest/browser-playwright": "5.1.0",
-    "@vitest/coverage-istanbul": "5.1.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-istanbul": "5.1.2",
     "clsx": "^2.1.1",
     "ecij": "^0.7.0",
     "eslint": "^10.2.1",
@@ -53,9 +53,9 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "^7.1.1-rc",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-    "vite-plus": "1.7.0",
-    "vitest": "5.1.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
+    "vitest": "5.1.2",
     "vitest-browser-react": "^2.3.0"
   },
   "peerDependencies": {
@@ -65,8 +65,8 @@
   "overrides": {
     "oxc-transform-react": "$oxc-transform-react",
     "typescript": "$typescript",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-    "vitest": "5.1.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vitest": "5.1.2"
   },
   "devEngines": {
     "packageManager": {

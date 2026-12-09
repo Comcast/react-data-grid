@@ -1,15 +1,10 @@
-import fs from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import module from 'node:module';
 import { resolve } from 'node:path';
-import path from 'node:path';
-import url from 'node:url';
 import { Features } from 'lightningcss';
 import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 import { playwright, type PlaywrightProviderOptions } from 'vite-plus/test/browser-playwright';
 import type { BrowserCommandContext } from 'vite-plus/test/node';
 
-import getExePath from './node_modules/typescript/lib/getExePath.js';
 import pkg from './package.json' with { type: 'json' };
 
 const isCI = process.env.CI === 'true';
@@ -228,16 +223,7 @@ export default defineConfig({
       }
     },
     dts: {
-      build: true,
-      tsconfig: './tsconfig.src.json',
-      // lets editors go to the definitions in `src` instead of `lib/index.d.ts`
-      sourcemap: true,
-      // TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
-      generator: 'tsgo',
-      tsgo: {
-        // TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
-        path: getExePath({ fs, module, path, url })
-      }
+      tsconfig: './tsconfig.src.json'
     },
     publint: {
       strict: true
@@ -584,8 +570,11 @@ copy(
       'jsdoc/check-tag-names': 'warn',
       'jsdoc/empty-tags': 'warn',
       'jsdoc/implements-on-classes': 'warn',
+      'jsdoc/no-bad-blocks': 'warn',
       'jsdoc/no-blank-blocks': 'warn',
       'jsdoc/no-defaults': 'warn',
+      'jsdoc/require-asterisk-prefix': 'warn',
+      'jsdoc/require-hyphen-before-param-description': 'warn',
       'jsdoc/require-param': 'off',
       'jsdoc/require-param-description': 'warn',
       'jsdoc/require-param-name': 'warn',
@@ -597,6 +586,7 @@ copy(
       'jsdoc/require-returns': 'off',
       'jsdoc/require-returns-description': 'warn',
       'jsdoc/require-returns-type': 'off',
+      'jsdoc/require-template-description': 'warn',
       'jsdoc/require-throws-description': 'warn',
       'jsdoc/require-throws-type': 'off',
       'jsdoc/require-yields': 'warn',
@@ -794,6 +784,7 @@ copy(
       'typescript/no-unsafe-argument': 'off',
       'typescript/no-unsafe-assignment': 'off',
       'typescript/no-unsafe-call': 'off',
+      'typescript/no-unsafe-class-instance-assignment': 'warn',
       'typescript/no-unsafe-declaration-merging': 'warn',
       'typescript/no-unsafe-enum-assignment': 'warn',
       'typescript/no-unsafe-enum-comparison': 'warn',
@@ -1058,6 +1049,12 @@ copy(
           'vitest/no-test-return-statement': 'warn',
           'vitest/no-unneeded-async-expect-function': 'warn',
           'vitest/padding-around-after-all-blocks': 'off',
+          'vitest/padding-around-after-each-blocks': 'off',
+          'vitest/padding-around-all': 'off',
+          'vitest/padding-around-before-all-blocks': 'off',
+          'vitest/padding-around-before-each-blocks': 'off',
+          'vitest/padding-around-describe-blocks': 'off',
+          'vitest/padding-around-expect-groups': 'off',
           'vitest/padding-around-test-blocks': 'off',
           'vitest/prefer-called-exactly-once-with': 'warn',
           'vitest/prefer-called-once': 'warn',
