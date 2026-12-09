@@ -204,7 +204,7 @@ export default defineConfig({
       sourcemapExcludeSources: true
     },
     failOnWarn: isAgent || 'ci-only',
-    suppressWarnings: 'TypeScript 7.0 does not yet have a stable API and is experimental.',
+    suppressWarnings: 'TypeScript Go is experimental.',
     treeshake: {
       moduleSideEffects: false,
       propertyReadSideEffects: false,
