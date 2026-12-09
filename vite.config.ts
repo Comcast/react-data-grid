@@ -223,7 +223,9 @@ export default defineConfig({
       }
     },
     dts: {
-      tsconfig: './tsconfig.src.json'
+      tsconfig: './tsconfig.src.json',
+      // warns, and fails with `failOnWarn`, when the tsconfig doesn't set `declarationMap`
+      sourcemap: true
     },
     publint: {
       strict: true
