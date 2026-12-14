@@ -224,6 +224,7 @@ export default defineConfig({
     },
     dts: {
       tsconfig: './tsconfig.src.json',
+      // lets editors go to the definitions in `src` instead of `lib/index.d.ts`;
       // warns, and fails with `failOnWarn`, when the tsconfig doesn't set `declarationMap`
       sourcemap: true
     },

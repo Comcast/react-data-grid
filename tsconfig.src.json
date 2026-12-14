@@ -1,7 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    // lets editors go to the definitions in `src` instead of `lib/index.d.ts`
     "declarationMap": true,
     "lib": ["ESNext", "DOM"],
     "noEmit": false
