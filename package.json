@@ -47,7 +47,7 @@
     "github-slugger": "^2.0.0",
     "jspdf": "^4.2.0",
     "jspdf-autotable": "^5.0.7",
-    "oxc-transform-react": "^0.158.0",
+    "oxc-transform-react": "^0.162.0",
     "playwright": "^1.66.0",
     "publint": "^0.3.25",
     "react": "^19.3.0",
