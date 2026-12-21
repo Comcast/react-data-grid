@@ -1,7 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import react from '@vitejs/plugin-react';
-import { ecij } from 'ecij/plugin';
 import { Features } from 'lightningcss';
 import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 import { playwright, type PlaywrightProviderOptions } from 'vite-plus/test/browser-playwright';
@@ -19,12 +17,6 @@ async function emulateMedia(
   options: Parameters<BrowserCommandContext['page']['emulateMedia']>[0]
 ) {
   await page.emulateMedia(options);
-}
-
-// TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
-async function getTscPath(): Promise<string> {
-  const { default: getExePath } = await import('./node_modules/typescript/lib/getExePath.js');
-  return getExePath();
 }
 
 const clientImportMapId = 'virtual:client-import-map';
@@ -49,13 +41,17 @@ const clientImportMapPlugin: Plugin = {
 };
 
 // shared by Vite and `vp pack`
-const reactPlugin = react({
-  // warn about the code React Compiler can't compile, which fails `vp pack` with `failOnWarn`
-  compiler: { reportDiagnostics: true },
-  // `vp pack` passes the declaration files it generates through the plugin,
-  // and the compiler's TypeScript transform would strip all of their declarations
-  exclude: [/\/node_modules\//, /\.d\.ts$/]
-});
+function getReactPlugin() {
+  return import('@vitejs/plugin-react').then(({ default: react }) =>
+    react({
+      // warn about the code React Compiler can't compile, which fails `vp pack` with `failOnWarn`
+      compiler: { reportDiagnostics: true },
+      // `vp pack` passes the declaration files it generates through the plugin,
+      // and the compiler's TypeScript transform would strip all of their declarations
+      exclude: [/\/node_modules\//, /\.d\.ts$/]
+    })
+  );
+}
 
 const actionTimeout = 2000;
 const viewport = { width: 1920, height: 1080 } as const;
@@ -81,6 +77,10 @@ export default defineConfig({
         command: 'tsc --build',
         cache: false
       },
+      // generates the API reference of the README from the declarations and JSDoc comments of `lib/index.d.ts`
+      docs: {
+        command: ['vp pack', 'node scripts/generateApiDocs.ts', 'vp fmt README.md']
+      },
       'install-browsers': {
         command: isCI ? 'bash .github/install-browsers.sh' : 'playwright install --no-shell',
         // browsers are installed outside the workspace, so they cannot be restored from the cache
@@ -91,14 +91,7 @@ export default defineConfig({
         dependsOn: ['install-browsers'],
         cache: {
           // `CI` enables visual tests, `GITHUB_WORKFLOW` enables coverage
-          env: ['CI', 'GITHUB_WORKFLOW'],
-          input: [
-            { auto: true },
-            // failing tests like `test.fails()` output screenshot failures, invalidating the task cache
-            '!.vitest/**',
-            '!coverage/**',
-            '!node_modules/.cache/vite/**'
-          ]
+          env: ['CI', 'GITHUB_WORKFLOW']
         }
       },
       ci: {
@@ -107,16 +100,15 @@ export default defineConfig({
           // the root cause of errors reported by later checks
           'vp run typecheck',
           'vp check',
+          // runs `vp pack`, then generates the API reference from its output
+          'vp run docs',
+          // after the docs, to lint the generated API reference
           'vp run eslint',
-          'vp pack',
+          'git diff --exit-code README.md',
           'vp build',
           'git diff --exit-code website/routeTree.gen.ts',
           'vp run test'
-        ],
-        cache: {
-          // `vp pack` cleans `lib/` before writing to it
-          input: [{ auto: true }, '!lib/**']
-        }
+        ]
       },
       // the first step of a release, see the header of `.github/workflows/publish.yml`:
       // arguments are passed to `vp pm version`, as `vp run` appends them to the last command
@@ -174,7 +166,7 @@ export default defineConfig({
   },
 
   plugins: lazyPlugins(() => [
-    ecij(),
+    import('ecij/plugin').then(({ ecij }) => ecij()),
     !isTest &&
       import('@tanstack/react-start/plugin/vite').then(({ tanstackStart }) =>
         tanstackStart({
@@ -195,7 +187,7 @@ export default defineConfig({
       ),
     !isTest && clientImportMapPlugin,
     // must come after the TanStack Start plugin
-    reactPlugin
+    getReactPlugin()
   ]),
 
   server: {
@@ -212,7 +204,7 @@ export default defineConfig({
       sourcemapExcludeSources: true
     },
     failOnWarn: isAgent || 'ci-only',
-    suppressWarnings: 'TypeScript 7.0 does not yet have a stable API and is experimental.',
+    suppressWarnings: 'TypeScript Go is experimental.',
     treeshake: {
       moduleSideEffects: false,
       propertyReadSideEffects: false,
@@ -231,27 +223,27 @@ export default defineConfig({
       }
     },
     dts: {
-      build: true,
       tsconfig: './tsconfig.src.json',
-      // lets editors go to the definitions in `src` instead of `lib/index.d.ts`
-      sourcemap: true,
-      // TODO: remove when vite-plus detects TypeScript 7.1 as TypeScript 7
-      generator: 'tsgo',
-      tsgo: {
-        path: await getTscPath()
-      }
+      // lets editors go to the definitions in `src` instead of `lib/index.d.ts`;
+      // warns, and fails with `failOnWarn`, when the tsconfig doesn't set `declarationMap`
+      sourcemap: true
     },
     publint: {
       strict: true
     },
-    plugins: [
-      ecij({
-        // We add the package version as prefix to avoid style conflicts
-        // between multiple versions of RDG on the same page
-        classPrefix: `rdg-${pkg.version.replaceAll('.', '-')}-`
-      }),
-      reactPlugin
-    ]
+    // https://github.com/voidzero-dev/vite-plus/issues/2632
+    get plugins() {
+      return [
+        import('ecij/plugin').then(({ ecij }) =>
+          ecij({
+            // We add the package version as prefix to avoid style conflicts
+            // between multiple versions of RDG on the same page
+            classPrefix: `rdg-${pkg.version.replaceAll('.', '-')}-`
+          })
+        ),
+        getReactPlugin()
+      ];
+    }
   },
 
   test: {
@@ -337,7 +329,7 @@ export default defineConfig({
           name: 'browser',
           include: ['browser/**/*.test.*', ...(isCI ? ['visual/*.test.*'] : [])],
           browser: { enabled: true },
-          setupFiles: ['test/browser/styles.css', 'test/setupBrowser.ts', 'test/failOnConsole.ts']
+          setupFiles: ['test/styles.css', 'test/setupBrowser.ts', 'test/failOnConsole.ts']
         }
       },
       {
@@ -354,7 +346,7 @@ export default defineConfig({
   lint: {
     ignorePatterns: ['/website/routeTree.gen.ts'],
 
-    plugins: ['eslint', 'oxc', 'react', 'typescript', 'unicorn', 'vitest'],
+    plugins: ['eslint', 'jsdoc', 'oxc', 'react', 'typescript', 'unicorn', 'vitest'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
 
     options: {
@@ -371,7 +363,7 @@ export default defineConfig({
     // https://oxc.rs/docs/guide/usage/linter/rules.html
     /*
 // copy all the rules from the rules table for easy pasting
-const groups = new Set(['eslint', 'oxc', 'react', 'typescript', 'unicorn', 'vitest']);
+const groups = new Set(['eslint', 'jsdoc', 'oxc', 'react', 'typescript', 'unicorn', 'vitest']);
 copy(
   Iterator.from(document.querySelectorAll('tbody tr'))
     .map((row) => [
@@ -576,6 +568,33 @@ copy(
       'eslint/valid-typeof': ['warn', { requireStringLiterals: true }],
       'eslint/vars-on-top': 'off',
       'eslint/yoda': 'off',
+      'jsdoc/check-access': 'warn',
+      'jsdoc/check-property-names': 'warn',
+      'jsdoc/check-tag-names': 'warn',
+      'jsdoc/empty-tags': 'warn',
+      'jsdoc/implements-on-classes': 'warn',
+      'jsdoc/no-bad-blocks': 'warn',
+      'jsdoc/no-blank-blocks': 'warn',
+      'jsdoc/no-defaults': 'warn',
+      'jsdoc/require-asterisk-prefix': 'warn',
+      'jsdoc/require-hyphen-before-param-description': 'warn',
+      'jsdoc/require-param': 'off',
+      'jsdoc/require-param-description': 'warn',
+      'jsdoc/require-param-name': 'warn',
+      'jsdoc/require-param-type': 'off',
+      'jsdoc/require-property': 'warn',
+      'jsdoc/require-property-description': 'warn',
+      'jsdoc/require-property-name': 'warn',
+      'jsdoc/require-property-type': 'off',
+      'jsdoc/require-returns': 'off',
+      'jsdoc/require-returns-description': 'warn',
+      'jsdoc/require-returns-type': 'off',
+      'jsdoc/require-template-description': 'warn',
+      'jsdoc/require-throws-description': 'warn',
+      'jsdoc/require-throws-type': 'off',
+      'jsdoc/require-yields': 'warn',
+      'jsdoc/require-yields-description': 'warn',
+      'jsdoc/require-yields-type': 'off',
       'oxc/approx-constant': 'warn',
       'oxc/bad-array-method-on-arguments': 'warn',
       'oxc/bad-bitwise-operator': 'warn',
@@ -768,6 +787,7 @@ copy(
       'typescript/no-unsafe-argument': 'off',
       'typescript/no-unsafe-assignment': 'off',
       'typescript/no-unsafe-call': 'off',
+      'typescript/no-unsafe-class-instance-assignment': 'warn',
       'typescript/no-unsafe-declaration-merging': 'warn',
       'typescript/no-unsafe-enum-assignment': 'warn',
       'typescript/no-unsafe-enum-comparison': 'warn',
@@ -1032,6 +1052,12 @@ copy(
           'vitest/no-test-return-statement': 'warn',
           'vitest/no-unneeded-async-expect-function': 'warn',
           'vitest/padding-around-after-all-blocks': 'off',
+          'vitest/padding-around-after-each-blocks': 'off',
+          'vitest/padding-around-all': 'off',
+          'vitest/padding-around-before-all-blocks': 'off',
+          'vitest/padding-around-before-each-blocks': 'off',
+          'vitest/padding-around-describe-blocks': 'off',
+          'vitest/padding-around-expect-groups': 'off',
           'vitest/padding-around-test-blocks': 'off',
           'vitest/prefer-called-exactly-once-with': 'warn',
           'vitest/prefer-called-once': 'warn',

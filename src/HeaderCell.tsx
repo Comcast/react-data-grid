@@ -15,6 +15,7 @@ import {
 } from './utils';
 import type { CalculatedColumn, SortColumn } from './types';
 import type { HeaderRowProps } from './HeaderRow';
+import { cellActiveClassname } from './style/cell';
 
 const cellSortableClassname = css`
   @layer rdg.HeaderCell {
@@ -60,8 +61,8 @@ const cellOverClassname = `rdg-cell-drag-over ${cellDraggingOrOver}`;
 const dragImageClassname = css`
   @layer rdg.HeaderCell {
     border-radius: 4px;
-    width: fit-content;
-    outline: 2px solid hsl(207, 100%, 50%);
+    inline-size: fit-content;
+    outline: 2px solid hsl(207deg 100% 50%);
     outline-offset: -2px;
   }
 `;
@@ -121,6 +122,7 @@ export default function HeaderCell<R, SR>({
 
   const className = getCellClassname(
     column,
+    isCellActive && cellActiveClassname,
     column.headerCellClass,
     sortable && cellSortableClassname,
     resizable && cellResizableClassname,
@@ -297,7 +299,6 @@ export default function HeaderCell<R, SR>({
         aria-colindex={column.idx + 1}
         aria-colspan={colSpan > 1 ? colSpan : undefined}
         aria-rowspan={rowSpan}
-        aria-selected={isCellActive}
         aria-sort={ariaSort}
         tabIndex={tabIndex}
         className={className}
