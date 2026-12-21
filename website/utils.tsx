@@ -18,10 +18,8 @@ export function getRowKey<K extends Key>(row: { readonly id: K }): K {
 }
 
 export function exportToCsv(gridEl: HTMLDivElement, fileName: string) {
-  // TODO: remove both toArray calls https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Iterator/join
   const content = getGridContent(gridEl)
-    .map((row) => row.cells.map(serializeCellValue).toArray().join(','))
-    .toArray()
+    .map((row) => row.cells.map(serializeCellValue).join(','))
     .join('\n');
 
   downloadFile(fileName, new Blob([content], { type: 'text/csv;charset=utf-8;' }));
