@@ -3,7 +3,8 @@ import { css } from 'ecij';
 
 import { useRovingTabIndex } from './hooks';
 import { createCellEvent, getCellClassname, getCellStyle, isCellEditableUtil } from './utils';
-import type { CellMouseEventHandler, RenderCellProps } from './types';
+import type { CellMouseEventHandler, RenderCellProps, SetActivePositionOptions } from './types';
+import { cellActiveClassname } from './style/cell';
 
 const cellDraggedOver = css`
   @layer rdg.Cell {
@@ -43,14 +44,15 @@ function Cell<R, SR>({
   const { cellClass } = column;
   className = getCellClassname(
     column,
+    isCellActive && cellActiveClassname,
     isDraggedOver && cellDraggedOverClassname,
     typeof cellClass === 'function' ? cellClass(row) : cellClass,
     className
   );
   const isEditable = isCellEditableUtil(column, row);
 
-  function setActivePositionWrapper(enableEditor = false) {
-    setActivePosition({ idx: column.idx, rowIdx }, { enableEditor });
+  function setActivePositionWrapper(options?: SetActivePositionOptions) {
+    setActivePosition({ idx: column.idx, rowIdx }, options);
   }
 
   function handleMouseEvent(
@@ -83,7 +85,7 @@ function Cell<R, SR>({
     onDoubleClick?.(event);
     if (!handleMouseEvent(event, onCellDoubleClick)) {
       // go into edit mode if the event is not prevented
-      setActivePositionWrapper(true);
+      setActivePositionWrapper({ enableEditor: true });
     }
   }
 
@@ -101,7 +103,6 @@ function Cell<R, SR>({
       role="gridcell"
       aria-colindex={column.idx + 1} // aria-colindex is 1-based
       aria-colspan={colSpan > 1 ? colSpan : undefined}
-      aria-selected={isCellActive}
       aria-readonly={!isEditable || undefined}
       tabIndex={tabIndex}
       className={className}
@@ -128,6 +129,9 @@ function Cell<R, SR>({
   );
 }
 
+/**
+ * The default cell component. Can be wrapped via the {@linkcode Renderers.renderCell | renderers.renderCell} prop.
+ */
 const MemoCell = memo(Cell) as <R, SR>(props: RenderCellProps<R, SR>) => React.JSX.Element;
 
 export { MemoCell as Cell };
