@@ -496,6 +496,26 @@ Callback triggered when column widths change. If not provided, an internal state
 
 **See also:** [`ColumnWidths`](#columnwidths-1)
 
+###### `initialSize?`
+
+```tsx
+initialSize?: Maybe<GridSize>;
+```
+
+Size of the grid until the browser measures it, e.g., when rendering on the server. The grid renders the rows and columns that fit in this size.
+
+The server can't measure the grid, so by default, server rendering only includes its first few rows and columns. Set `initialSize` to the size that the grid is likely to have, and the server renders the rows and columns that fit. When hydrating, the browser renders the same rows and columns as the server, then measures the grid and renders the rows and columns that fit in its actual size.
+
+**Default:** `{ inlineSize: 1, blockSize: 1 }`
+
+**Example:**
+
+```tsx
+<DataGrid columns={columns} rows={rows} initialSize={{ inlineSize: 1920, blockSize: 1080 }} />
+```
+
+**See also:** [`GridSize`](#gridsize)
+
 ###### `selectedRows?`
 
 ```tsx
@@ -2783,6 +2803,21 @@ interface ColumnWidth {
 ```
 
 **See also:** [`ColumnWidths`](#columnwidths-1)
+
+#### `GridSize`
+
+The size of the grid.
+
+```tsx
+interface GridSize {
+  /** The width in pixels */
+  readonly inlineSize: number;
+  /** The height in pixels */
+  readonly blockSize: number;
+}
+```
+
+**See also:** [`initialSize`](#initialsize) prop on `<DataGrid />`
 
 #### `Direction`
 

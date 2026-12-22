@@ -51,6 +51,7 @@ import type {
   ColumnWidths,
   Direction,
   FillEvent,
+  GridSize,
   Maybe,
   Position,
   Renderers,
@@ -287,6 +288,21 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    * @see {@linkcode ColumnWidths}
    */
   onColumnWidthsChange?: Maybe<(columnWidths: ColumnWidths) => void>;
+  /**
+   * Size of the grid until the browser measures it, e.g., when rendering on the server. The grid renders the rows and columns that fit in this size.
+   *
+   * The server can't measure the grid, so by default, server rendering only includes its first few rows and columns. Set `initialSize` to the size that the grid is likely to have, and the server renders the rows and columns that fit. When hydrating, the browser renders the same rows and columns as the server, then measures the grid and renders the rows and columns that fit in its actual size.
+   *
+   * @default `{ inlineSize: 1, blockSize: 1 }`
+   *
+   * @example
+   * ```tsx
+   * <DataGrid columns={columns} rows={rows} initialSize={{ inlineSize: 1920, blockSize: 1080 }} />;
+   * ```
+   *
+   * @see {@linkcode GridSize}
+   */
+  initialSize?: Maybe<GridSize>;
 
   /**
    * Feature props
@@ -744,6 +760,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     summaryRowHeight: rawSummaryRowHeight,
     columnWidths: columnWidthsRaw,
     onColumnWidthsChange: onColumnWidthsChangeRaw,
+    initialSize,
     // Feature props
     selectedRows,
     isRowSelectionDisabled,
@@ -811,7 +828,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
    * states
    */
   const { scrollTop, scrollLeft } = useScrollState(gridRef);
-  const [gridWidth, gridHeight] = useGridDimensions(gridRef);
+  const [gridWidth, gridHeight] = useGridDimensions(gridRef, initialSize);
   const [columnWidthsInternal, setColumnWidthsInternal] = useState(
     (): ColumnWidths => columnWidthsRaw ?? new Map()
   );
