@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { commands, page, server, userEvent } from 'vite-plus/test/browser';
+import { page, server, userEvent, type UserEventPointerInput } from 'vite-plus/test/browser';
 
 import { DataGrid, type Column, type ColumnWidth, type ColumnWidths } from '../../../src';
 import { setup } from '../utils';
@@ -16,9 +16,27 @@ function getResizeHandle(name: string) {
 }
 
 async function resize(columnName: string, resizeBy: number | readonly number[]) {
-  await expect.element(getResizeHandle(columnName)).toBeInTheDocument();
+  const resizeHandle = await getResizeHandle(columnName).findElement();
+  const rect = resizeHandle.getBoundingClientRect();
+  let x = rect.x + 5;
+  const y = rect.y + 5;
 
-  await commands.resizeColumn(columnName, resizeBy);
+  if (typeof resizeBy === 'number') {
+    resizeBy = [resizeBy];
+  }
+
+  await userEvent.pointer([
+    { coords: { x, y }, keys: '[MouseLeft>]' },
+    ...resizeBy.map((by, index) => {
+      x += by;
+
+      if (index === resizeBy.length - 1) {
+        return { coords: { x, y }, keys: '[/MouseLeft]' } satisfies UserEventPointerInput;
+      }
+
+      return { coords: { x, y } } satisfies UserEventPointerInput;
+    })
+  ]);
 }
 
 async function autoResize(columnName: string) {
@@ -88,6 +106,36 @@ test('should resize column using keyboard', async () => {
   await expect.element(grid).toHaveStyle({ gridTemplateColumns: '100px 200px' });
   expect(onColumnResize).toHaveBeenCalledWith(expect.objectContaining(columns[1]), 200);
   expect(onColumnResize).toHaveBeenCalledTimes(2);
+});
+
+test('should not scroll the grid when resizing using keyboard', async ({ onTestFinished }) => {
+  await setup<Row, unknown>({
+    columns: [...columns, { key: 'col3', name: 'col3', width: 3000 }],
+    rows: []
+  });
+  await userEvent.click(page.getHeaderCell({ name: 'col2' }));
+
+  const keyDownEvents: KeyboardEvent[] = [];
+  const controller = new AbortController();
+  onTestFinished(() => {
+    controller.abort();
+  });
+  globalThis.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'ArrowRight') keyDownEvents.push(event);
+    },
+    { capture: true, signal: controller.signal }
+  );
+
+  await userEvent.keyboard(`{Control>}${'{ArrowRight}'.repeat(5)}{/Control}`);
+  await expect.element(grid).toHaveStyle({ gridTemplateColumns: '100px 250px 3000px' });
+  expect(keyDownEvents).toHaveLength(5);
+  // the browser's default action, e.g., scrolling the grid in Firefox and WebKit, is prevented
+  for (const event of keyDownEvents) {
+    expect(event.defaultPrevented).toBe(true);
+  }
+  await expect.element(grid).toHaveProperty('scrollLeft', 0);
 });
 
 test('should use the maxWidth if specified when resizing using keyboard', async () => {
