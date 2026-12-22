@@ -31,7 +31,7 @@
     "prepare": "vp config"
   },
   "devDependencies": {
-    "@eslint/markdown": "^8.0.1",
+    "@eslint/markdown": "^9.0.0",
     "@faker-js/faker": "^10.3.0",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.5",
@@ -39,22 +39,23 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
-    "@vitest/browser-playwright": "5.1.0",
-    "@vitest/coverage-istanbul": "5.1.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-istanbul": "5.1.2",
     "clsx": "^2.1.1",
     "ecij": "^0.7.0",
     "eslint": "^10.2.1",
+    "github-slugger": "^2.0.0",
     "jspdf": "^4.2.0",
     "jspdf-autotable": "^5.0.7",
-    "oxc-transform-react": "^0.157.0",
-    "playwright": "^1.65.0-beta-1793840934000",
+    "oxc-transform-react": "^0.162.0",
+    "playwright": "^1.66.0",
     "publint": "^0.3.25",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "typescript": "^7.1.0-beta",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-    "vite-plus": "1.5.1",
-    "vitest": "5.1.0",
+    "typescript": "^7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
+    "vitest": "5.1.2",
     "vitest-browser-react": "^2.3.0"
   },
   "peerDependencies": {
@@ -64,8 +65,8 @@
   "overrides": {
     "oxc-transform-react": "$oxc-transform-react",
     "typescript": "$typescript",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-    "vitest": "5.1.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vitest": "5.1.2"
   },
   "devEngines": {
     "packageManager": {
