@@ -470,6 +470,8 @@ columnWidths?: Maybe<ColumnWidths>;
 
 A map of column widths containing both measured and resized widths. If not provided, an internal state is used.
 
+When `onColumnWidthsChange` is provided, passing a new map replaces the widths that the grid measured and that were resized since the previous map, so keep the map in a state instead of creating it on every render. Until then, the grid keeps these widths, even if `onColumnWidthsChange` doesn't update the map: to undo a resize, pass a new map. Otherwise, `columnWidths` only sets the initial widths.
+
 **Example:**
 
 ```tsx
@@ -492,7 +494,7 @@ return <DataGrid columnWidths={columnWidths} onColumnWidthsChange={setColumnWidt
 onColumnWidthsChange?: Maybe<(columnWidths: ColumnWidths) => void>;
 ```
 
-Callback triggered when column widths change. If not provided, an internal state is used.
+Callback triggered when the user has resized a column, by dragging its resize handle or with the keyboard, or auto-sized it by double-clicking its resize handle. It receives the resized widths, and the measured widths of the columns whose `width` is not a number. If not provided, an internal state is used.
 
 **See also:** [`ColumnWidths`](#columnwidths-1)
 
@@ -2775,8 +2777,14 @@ Represents a single column's width.
 
 ```tsx
 interface ColumnWidth {
-  /** `'resized'` if the user resized the column, or `'measured'` if the grid measured it */
-  readonly type: 'resized' | 'measured';
+  /**
+   * `'measured'` if the grid measured the column, or `'resized'` if the user resized it.
+   * Measured widths are only a cache that the grid re-evaluates when it is mounted, when the grid or a column is resized,
+   * and when `columnWidths` changes, and they are ignored for columns whose `width` is a number.
+   * Resized widths are preserved, including for columns that are not rendered,
+   * and clamped between the column's `minWidth` and `maxWidth`.
+   */
+  readonly type: 'measured' | 'resized';
   /** The width in pixels */
   readonly width: number;
 }

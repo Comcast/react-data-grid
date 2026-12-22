@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Key, KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -265,6 +265,8 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
   /**
    * A map of column widths containing both measured and resized widths. If not provided, an internal state is used.
    *
+   * When `onColumnWidthsChange` is provided, passing a new map replaces the widths that the grid measured and that were resized since the previous map, so keep the map in a state instead of creating it on every render. Until then, the grid keeps these widths, even if `onColumnWidthsChange` doesn't update the map: to undo a resize, pass a new map. Otherwise, `columnWidths` only sets the initial widths.
+   *
    * @example
    * ```tsx
    * const [columnWidths, setColumnWidths] = useState((): ColumnWidths => new Map());
@@ -282,7 +284,7 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    */
   columnWidths?: Maybe<ColumnWidths>;
   /**
-   * Callback triggered when column widths change. If not provided, an internal state is used.
+   * Callback triggered when the user has resized a column, by dragging its resize handle or with the keyboard, or auto-sized it by double-clicking its resize handle. It receives the resized widths, and the measured widths of the columns whose `width` is not a number. If not provided, an internal state is used.
    *
    * @see {@linkcode ColumnWidths}
    */
@@ -812,52 +814,45 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
    */
   const { scrollTop, scrollLeft } = useScrollState(gridRef);
   const [gridWidth, gridHeight] = useGridDimensions(gridRef);
-  const [columnWidthsInternal, setColumnWidthsInternal] = useState(
-    (): ColumnWidths => columnWidthsRaw ?? new Map()
-  );
-  const [isColumnResizing, setIsColumnResizing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedOverRowIdx, setDraggedOverRowIdx] = useState<number | undefined>();
   const [previousRowIdx, setPreviousRowIdx] = useState(-1);
-
-  const isColumnWidthsControlled =
-    columnWidthsRaw != null && onColumnWidthsChangeRaw != null && !isColumnResizing;
-  const columnWidths = isColumnWidthsControlled ? columnWidthsRaw : columnWidthsInternal;
-  const onColumnWidthsChange = isColumnWidthsControlled
-    ? (columnWidths: ColumnWidths) => {
-        // we keep the internal state in sync with the prop but this prevents an extra render
-        setColumnWidthsInternal(columnWidths);
-        onColumnWidthsChangeRaw(columnWidths);
-      }
-    : setColumnWidthsInternal;
-
-  const getColumnWidth = useCallback(
-    (column: CalculatedColumn<R, SR>) => {
-      return columnWidths.get(column.key)?.width ?? column.width;
-    },
-    [columnWidths]
-  );
 
   const {
     columns,
     colSpanColumns,
     lastStartFrozenColumnIndex,
     firstEndFrozenColumnIndex,
-    headerRowsCount,
-    colOverscanStartIdx,
-    colOverscanEndIdx,
-    templateColumns,
-    layoutCssVars,
-    totalStartFrozenColumnWidth,
-    totalEndFrozenColumnWidth
+    headerRowsCount
   } = useCalculatedColumns({
     rawColumns,
-    defaultColumnOptions,
-    getColumnWidth,
-    scrollLeft,
-    viewportWidth: gridWidth,
-    enableVirtualization
+    defaultColumnOptions
   });
+
+  const {
+    colOverscanStartIdx,
+    colOverscanEndIdx,
+    totalStartFrozenColumnWidth,
+    totalEndFrozenColumnWidth,
+    gridTemplateColumns,
+    layoutCssVars,
+    columnMetrics,
+    measuredColumns,
+    observeMeasuringCellRef,
+    handleColumnResizeLatest,
+    handleColumnResizeEndLatest
+  } = useColumnWidths(
+    gridRef,
+    columns,
+    lastStartFrozenColumnIndex,
+    firstEndFrozenColumnIndex,
+    gridWidth,
+    scrollLeft,
+    enableVirtualization,
+    columnWidthsRaw,
+    onColumnResize,
+    onColumnWidthsChangeRaw
+  );
 
   /**
    * computed values
@@ -977,23 +972,9 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
       bottomSummaryRows
     });
 
-  const { gridTemplateColumns, handleColumnResize } = useColumnWidths(
-    columns,
-    viewportColumns,
-    templateColumns,
-    gridRef,
-    gridWidth,
-    columnWidths,
-    onColumnWidthsChange,
-    onColumnResize,
-    setIsColumnResizing
-  );
-
   /**
    * The identity of the wrapper function is stable, so it won't break memoization
    */
-  const handleColumnResizeLatest = useLatestFunc(handleColumnResize);
-  const handleColumnResizeEndLatest = useLatestFunc(handleColumnResizeEnd);
   const onColumnsReorderLatest = useLatestFunc(onColumnsReorder);
   const onSortColumnsChangeLatest = useLatestFunc(onSortColumnsChange);
   const onCellMouseDownLatest = useLatestFunc(onCellMouseDown);
@@ -1205,14 +1186,6 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
           originalRow: row
         }));
       });
-    }
-  }
-
-  function handleColumnResizeEnd() {
-    // This check is needed as double-clicking the resize handle triggers onLostPointerCapture without resizing the column
-    if (isColumnResizing) {
-      onColumnWidthsChangeRaw?.(columnWidths);
-      setIsColumnResizing(false);
     }
   }
 
@@ -1468,7 +1441,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     // the drag handle is at the end of the last column that the cell spans,
     // where it sticks when the column is start-frozen
     const lastColumn = columns[column.idx + colSpan - 1];
-    const columnWidth = getColumnWidth(lastColumn);
+    const columnWidth = columnMetrics.get(lastColumn)?.width ?? 0;
     const { insetInlineStart } = getCellStyle(lastColumn, 1);
     const marginEnd = 'calc(var(--rdg-drag-handle-size) * -0.5 + 1px)';
     const isLastColumn = lastColumn.idx === maxColIdx;
@@ -1653,11 +1626,6 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     });
   }
 
-  // Keep the state and prop in sync
-  if (isColumnWidthsControlled && columnWidthsInternal !== columnWidthsRaw) {
-    setColumnWidthsInternal(columnWidthsRaw);
-  }
-
   let templateRows = `repeat(${headerRowsCount}, ${headerRowHeight}px)`;
   if (topSummaryRowsCount > 0) {
     templateRows += ` repeat(${topSummaryRowsCount}, ${summaryRowHeight}px)`;
@@ -1829,7 +1797,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
       {getDragHandle()}
 
       {/* render empty cells that span only 1 column so we can safely measure column widths, regardless of colSpan */}
-      {renderMeasuringCells(viewportColumns)}
+      {renderMeasuringCells(viewportColumns, measuredColumns, observeMeasuringCellRef)}
 
       {scrollToPositionElement}
     </div>
