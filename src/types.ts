@@ -129,12 +129,26 @@ export interface Column<R, SR = unknown> {
    */
   readonly renderGroupCell?: Maybe<(props: RenderGroupCellContentProps<R, SR>) => ReactNode>;
   /**
-   * Render function to render the content of edit cells. When set, the column is automatically set to be editable.
+   * Render function to render the content of edit cells. When set, the column is editable unless `editable` says otherwise, and the editor opens on the cells that are editable.
    *
    * Editors can render a [`:modal`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:modal) element, like a `<dialog>` opened with `showModal()`, either in the cell or in a portal. Keydown events triggered in the modal are left to the editor: `onCellKeyDown` is not called, and the grid does not close the editor on `Escape`/`Enter` or navigate on `Tab`, so the editor must call `onClose` itself, for example in the dialog's `onClose` handler.
    */
   readonly renderEditCell?: Maybe<(props: RenderEditCellContentProps<R, SR>) => ReactNode>;
-  /** Control whether cells can be edited with `renderEditCell`. */
+  /**
+   * Whether the column's cells can be edited: through `renderEditCell`, by drag-filling, and by pasting. Defaults to whether `renderEditCell` is set. Set it to `true` on a column without `renderEditCell` for cells that change through their content but can still be filled and pasted into.
+   *
+   * Typing, <kbd>Enter</kbd>, and double-clicking only open the editor on columns with `renderEditCell`. Cells that aren't editable have `aria-readonly="true"`.
+   *
+   * @example
+   * ```tsx
+   * const columns: readonly Column<Row>[] = [
+   *   // filled and pasted into without an editor, see `onFill` and `onCellPaste`
+   *   { key: 'available', name: 'Available', renderCell: renderAvailableCheckbox, editable: true },
+   *   // editable with the editor, except on locked rows
+   *   { key: 'title', name: 'Title', renderEditCell: renderTextEditor, editable: (row) => !row.locked }
+   * ];
+   * ```
+   */
   readonly editable?: Maybe<boolean | ((row: R) => boolean)>;
   /**
    * Function to determine how many columns this cell should span. The span is clamped to the start-frozen, unfrozen, or end-frozen columns, whichever the column is part of.
@@ -359,6 +373,7 @@ export interface RenderCellContentProps<R, SR = unknown> {
   column: CalculatedColumn<R, SR>;
   row: R;
   rowIdx: number;
+  /** Whether the cell is editable, see `column.editable`. It can be `true` when the column has no `renderEditCell` */
   isCellEditable: boolean;
   tabIndex: number;
   onRowChange: (row: R) => void;

@@ -22,6 +22,7 @@ import {
 import {
   assertIsValidGetRowKey,
   canExitGrid,
+  canOpenEditorUtil,
   classnames,
   createCellEvent,
   focusCell,
@@ -455,7 +456,7 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    */
   onCellClick?: CellMouseEventHandler<R, SR>;
   /**
-   * Callback triggered when a cell is double-clicked. The default behavior is to open the editor if the cell is editable. Call `preventGridDefault` to prevent the default behavior.
+   * Callback triggered when a cell is double-clicked. The default behavior is to open the editor if the cell is editable and its column has a `renderEditCell`. Call `preventGridDefault` to prevent the default behavior.
    *
    * @example
    * ```tsx
@@ -520,7 +521,7 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
     (args: CellCopyArgs<NoInfer<R>, NoInfer<SR>>, event: CellClipboardEvent) => void
   >;
   /**
-   * Callback triggered when content is pasted into a cell.
+   * Callback triggered when content is pasted into an editable cell, see {@linkcode Column.editable | column.editable}. Cells without `renderEditCell` can be pasted into when `editable` is `true`.
    *
    * @returns The updated row, which the grid passes to {@linkcode DataGridProps.onRowsChange | onRowsChange}
    *
@@ -544,7 +545,7 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    */
   onColumnsReorder?: Maybe<(sourceColumnKey: string, targetColumnKey: string) => void>;
   /**
-   * Callback triggered when the value of the active cell is dragged to fill other cells. When this prop is set, a drag handle is shown on the active cell if it is editable. Drag the handle up or down to fill the cells it passes over, or double-click it to fill all the cells below.
+   * Callback triggered when the value of the active cell is dragged to fill other cells. When this prop is set, a drag handle is shown on the active cell if it is editable, see {@linkcode Column.editable | column.editable}, even when its column has no `renderEditCell`. Drag the handle up or down to fill the cells it passes over, or double-click it to fill all the cells below.
    *
    * The grid calls `onFill` for each editable target cell.
    *
@@ -1190,7 +1191,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
       return;
     }
 
-    if (isCellEditable(activePosition) && isDefaultCellInput(event, onCellPaste != null)) {
+    if (canOpenEditor(activePosition) && isDefaultCellInput(event, onCellPaste != null)) {
       // ensure cell is fully visible
       scrollIntoView(cell);
 
@@ -1297,6 +1298,13 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     );
   }
 
+  function canOpenEditor(position: Position): boolean {
+    return (
+      validatePosition(position).isCellInViewport &&
+      canOpenEditorUtil(columns[position.idx], rows[position.rowIdx])
+    );
+  }
+
   function setPosition(position: Position, options?: SetActivePositionOptions): void {
     const { isPositionInActiveBounds } = validatePosition(position);
     if (!isPositionInActiveBounds) return;
@@ -1307,7 +1315,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     const { idx, rowIdx } = position;
     const samePosition = isSamePosition(activePosition, position);
 
-    if (options?.enableEditor && isCellEditable(position)) {
+    if (options?.enableEditor && canOpenEditor(position)) {
       // avoid selecting text in the editor, for example
       // after double-clicking and displayCellContent is enabled
       gridRef.current?.ownerDocument.getSelection()?.removeAllRanges();
@@ -1455,14 +1463,13 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
 
     const { rowIdx } = activePosition;
     const column = getActiveColumn();
-    if (column.renderEditCell == null || column.editable === false) {
-      return;
-    }
+    const row = getActiveRow();
+    if (!isCellEditableUtil(column, row)) return;
 
     const isLastRow = rowIdx === maxRowIdx;
     const colSpan = column.getColSpan({
       type: 'ROW',
-      row: getActiveRow()
+      row
     });
     const style = getCellStyle(column, colSpan);
     // the drag handle is at the end of the last column that the cell spans,

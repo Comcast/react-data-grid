@@ -699,7 +699,7 @@ function onCellClick(args: CellMouseArgs<R, SR>, event: CellMouseEvent) {
 onCellDoubleClick?: CellMouseEventHandler<R, SR>;
 ```
 
-Callback triggered when a cell is double-clicked. The default behavior is to open the editor if the cell is editable. Call `preventGridDefault` to prevent the default behavior.
+Callback triggered when a cell is double-clicked. The default behavior is to open the editor if the cell is editable and its column has a `renderEditCell`. Call `preventGridDefault` to prevent the default behavior.
 
 **Example:**
 
@@ -779,7 +779,7 @@ Callback triggered when a cell's content is copied.
 onCellPaste?: Maybe<(args: CellPasteArgs<R, SR>, event: CellClipboardEvent) => R>;
 ```
 
-Callback triggered when content is pasted into a cell.
+Callback triggered when content is pasted into an editable cell, see [`column.editable`](#editable). Cells without `renderEditCell` can be pasted into when `editable` is `true`.
 
 **Returns:**
 
@@ -819,7 +819,7 @@ Callback triggered when columns are reordered. The parameters are the `key` valu
 onFill?: Maybe<(event: FillEvent<R>) => R>;
 ```
 
-Callback triggered when the value of the active cell is dragged to fill other cells. When this prop is set, a drag handle is shown on the active cell if it is editable. Drag the handle up or down to fill the cells it passes over, or double-click it to fill all the cells below.
+Callback triggered when the value of the active cell is dragged to fill other cells. When this prop is set, a drag handle is shown on the active cell if it is editable, see [`column.editable`](#editable), even when its column has no `renderEditCell`. Drag the handle up or down to fill the cells it passes over, or double-click it to fill all the cells below.
 
 The grid calls `onFill` for each editable target cell.
 
@@ -1824,7 +1824,7 @@ const columns: readonly Column<Row>[] = [
 readonly renderEditCell?: Maybe<(props: RenderEditCellContentProps<R, SR>) => ReactNode>;
 ```
 
-Render function to render the content of edit cells. When set, the column is automatically set to be editable.
+Render function to render the content of edit cells. When set, the column is editable unless `editable` says otherwise, and the editor opens on the cells that are editable.
 
 Editors can render a [`:modal`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:modal) element, like a `<dialog>` opened with `showModal()`, either in the cell or in a portal. Keydown events triggered in the modal are left to the editor: `onCellKeyDown` is not called, and the grid does not close the editor on `Escape`/`Enter` or navigate on `Tab`, so the editor must call `onClose` itself, for example in the dialog's `onClose` handler.
 
@@ -1834,7 +1834,20 @@ Editors can render a [`:modal`](https://developer.mozilla.org/en-US/docs/Web/CSS
 readonly editable?: Maybe<boolean | ((row: R) => boolean)>;
 ```
 
-Control whether cells can be edited with `renderEditCell`.
+Whether the column's cells can be edited: through `renderEditCell`, by drag-filling, and by pasting. Defaults to whether `renderEditCell` is set. Set it to `true` on a column without `renderEditCell` for cells that change through their content but can still be filled and pasted into.
+
+Typing, <kbd>Enter</kbd>, and double-clicking only open the editor on columns with `renderEditCell`. Cells that aren't editable have `aria-readonly="true"`.
+
+**Example:**
+
+```tsx
+const columns: readonly Column<Row>[] = [
+  // filled and pasted into without an editor, see `onFill` and `onCellPaste`
+  { key: 'available', name: 'Available', renderCell: renderAvailableCheckbox, editable: true },
+  // editable with the editor, except on locked rows
+  { key: 'title', name: 'Title', renderEditCell: renderTextEditor, editable: (row) => !row.locked }
+];
+```
 
 ##### `colSpan?`
 
@@ -2115,6 +2128,7 @@ interface RenderCellContentProps<R, SR = unknown> {
   column: CalculatedColumn<R, SR>;
   row: R;
   rowIdx: number;
+  /** Whether the cell is editable, see `column.editable`. It can be `true` when the column has no `renderEditCell` */
   isCellEditable: boolean;
   tabIndex: number;
   onRowChange: (row: R) => void;
