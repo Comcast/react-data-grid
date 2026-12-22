@@ -1,6 +1,6 @@
 import { createContext, use } from 'react';
 
-import type { SelectHeaderRowEvent, SelectRowEvent } from '../types';
+import type { SelectHeaderRowArgs, SelectRowArgs } from '../types';
 
 export interface RowSelectionContextValue {
   readonly isRowSelected: boolean;
@@ -12,7 +12,7 @@ RowSelectionContext.displayName = 'RowSelectionContext';
 
 export const RowSelectionChangeContext = createContext<
   // oxlint-disable-next-line typescript/no-explicit-any
-  ((selectRowEvent: SelectRowEvent<any>) => void) | undefined
+  ((args: SelectRowArgs<any>) => void) | undefined
 >(undefined);
 RowSelectionChangeContext.displayName = 'RowSelectionChangeContext';
 
@@ -23,7 +23,7 @@ RowSelectionChangeContext.displayName = 'RowSelectionChangeContext';
  *
  * - `isRowSelectionDisabled: boolean` - Whether selection is disabled for this row
  * - `isRowSelected: boolean` - Whether this row is selected
- * - `onRowSelectionChange: (event: SelectRowEvent<R>) => void` - Callback to change selection state
+ * - `onRowSelectionChange: (args: SelectRowArgs<R>) => void` - Callback to change selection state
  *
  * @example
  * ```tsx
@@ -73,7 +73,7 @@ export const HeaderRowSelectionContext = createContext<HeaderRowSelectionContext
 HeaderRowSelectionContext.displayName = 'HeaderRowSelectionContext';
 
 export const HeaderRowSelectionChangeContext = createContext<
-  ((selectRowEvent: SelectHeaderRowEvent) => void) | undefined
+  ((args: SelectHeaderRowArgs) => void) | undefined
 >(undefined);
 HeaderRowSelectionChangeContext.displayName = 'HeaderRowSelectionChangeContext';
 
@@ -84,7 +84,7 @@ HeaderRowSelectionChangeContext.displayName = 'HeaderRowSelectionChangeContext';
  *
  * - `isIndeterminate: boolean` - Whether some (but not all) rows are selected
  * - `isRowSelected: boolean` - Whether all rows are selected
- * - `onRowSelectionChange: (event: SelectHeaderRowEvent) => void` - Callback to change selection state
+ * - `onRowSelectionChange: (args: SelectHeaderRowArgs) => void` - Callback to change selection state
  *
  * @example
  * ```tsx

@@ -110,7 +110,7 @@ export interface Column<R, SR = unknown> {
   /** Render function to render the content of the header cell. */
   readonly renderHeaderCell?: Maybe<(props: RenderHeaderCellContentProps<R, SR>) => ReactNode>;
   /** Render function to render the content of summary cells. */
-  readonly renderSummaryCell?: Maybe<(props: RenderSummaryCellContentProps<SR, R>) => ReactNode>;
+  readonly renderSummaryCell?: Maybe<(props: RenderSummaryCellContentProps<R, SR>) => ReactNode>;
   /**
    * Render function to render the content of group cells when using `TreeDataGrid`. The group row is passed as `row`, a {@linkcode GroupRow} with the group's key, rows, and expanded state.
    *
@@ -238,7 +238,7 @@ export interface Column<R, SR = unknown> {
  */
 export interface CalculatedColumn<R, SR = unknown> extends Column<R, SR> {
   /** The column group that contains the column, or `undefined` if the column is not in a group */
-  readonly parent: CalculatedColumnParent<R, SR> | undefined;
+  readonly parent: CalculatedColumnGroup<R, SR> | undefined;
   /** The index of the column in the grid. Column groups are flattened and frozen columns are moved to their edge, so it can differ from the column's index in `columns` */
   readonly idx: number;
   /** Header row level, counted from the bottom header row: always `0` for columns, and negative for column groups */
@@ -299,13 +299,13 @@ export interface ColumnGroup<R, SR = unknown> {
  *
  * @see {@linkcode CalculatedColumn}
  */
-export interface CalculatedColumnParent<R, SR> {
+export interface CalculatedColumnGroup<R, SR> {
   readonly name: string | ReactElement;
-  readonly parent: CalculatedColumnParent<R, SR> | undefined;
+  readonly parent: CalculatedColumnGroup<R, SR> | undefined;
   readonly idx: number;
   readonly colSpan: number;
   readonly level: number;
-  readonly headerCellClass?: Maybe<string>;
+  readonly headerCellClass: Maybe<string>;
 }
 
 /**
@@ -316,12 +316,12 @@ export interface CalculatedColumnParent<R, SR> {
 export type ColumnOrColumnGroup<R, SR = unknown> = Column<R, SR> | ColumnGroup<R, SR>;
 
 /**
- * Union type representing either a `CalculatedColumnParent` or a `CalculatedColumn`.
+ * Union type representing either a `CalculatedColumnGroup` or a `CalculatedColumn`.
  *
- * @see {@linkcode CalculatedColumn}, {@linkcode CalculatedColumnParent}
+ * @see {@linkcode CalculatedColumn}, {@linkcode CalculatedColumnGroup}
  */
 export type CalculatedColumnOrColumnGroup<R, SR> =
-  | CalculatedColumnParent<R, SR>
+  | CalculatedColumnGroup<R, SR>
   | CalculatedColumn<R, SR>;
 
 /**
@@ -369,7 +369,7 @@ export interface RenderCellContentProps<R, SR = unknown> {
  *
  * @see {@linkcode Column.renderSummaryCell | column.renderSummaryCell}
  */
-export interface RenderSummaryCellContentProps<SR, R = unknown> {
+export interface RenderSummaryCellContentProps<R, SR = unknown> {
   column: CalculatedColumn<R, SR>;
   row: SR;
   tabIndex: number;
@@ -683,31 +683,31 @@ export interface RowsChangeData<R, SR = unknown> {
 }
 
 /**
- * Event object for row selection changes.
+ * Arguments for row selection changes.
  *
  * @see {@linkcode useRowSelection} hook
  */
-export interface SelectRowEvent<R> {
+export interface SelectRowArgs<R> {
   row: R;
   checked: boolean;
   isShiftClick: boolean;
 }
 
 /**
- * Event object for header row selection changes.
+ * Arguments for header row selection changes.
  *
  * @see {@linkcode useHeaderRowSelection} hook
  */
-export interface SelectHeaderRowEvent {
+export interface SelectHeaderRowArgs {
   checked: boolean;
 }
 
 /**
- * Event object for drag-fill operations.
+ * Arguments for drag-fill operations.
  *
  * @see {@linkcode DataGridProps.onFill | onFill} prop on `<DataGrid />`
  */
-export interface FillEvent<R> {
+export interface FillArgs<R> {
   columnKey: string;
   sourceRow: R;
   targetRow: R;

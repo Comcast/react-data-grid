@@ -31,7 +31,7 @@ export type {
   ColumnGroup,
   ColumnOrColumnGroup,
   CalculatedColumn,
-  CalculatedColumnParent,
+  CalculatedColumnGroup,
   CalculatedColumnOrColumnGroup
 } from './types';
 export type { DefaultColumnOptions } from './DataGrid';
@@ -64,9 +64,9 @@ export type {
   SortColumn,
   SortDirection,
   RowsChangeData,
-  SelectRowEvent,
-  SelectHeaderRowEvent,
-  FillEvent
+  SelectRowArgs,
+  SelectHeaderRowArgs,
+  FillArgs
 } from './types';
 export type { DataGridHandle } from './DataGrid';
 export type { SetActivePositionOptions, ColumnWidths, ColumnWidth, Direction } from './types';

@@ -816,7 +816,7 @@ Callback triggered when columns are reordered. The parameters are the `key` valu
 ###### `onFill?`
 
 ```tsx
-onFill?: Maybe<(event: FillEvent<R>) => R>;
+onFill?: Maybe<(args: FillArgs<R>) => R>;
 ```
 
 Callback triggered when the value of the active cell is dragged to fill other cells. When this prop is set, a drag handle is shown on the active cell if it is editable. Drag the handle up or down to fill the cells it passes over, or double-click it to fill all the cells below.
@@ -826,7 +826,7 @@ The grid calls `onFill` for each editable target cell.
 **Example:**
 
 ```tsx
-function onFill({ columnKey, sourceRow, targetRow }: FillEvent<Row>): Row {
+function onFill({ columnKey, sourceRow, targetRow }: FillArgs<Row>): Row {
   return { ...targetRow, [columnKey]: sourceRow[columnKey as keyof Row] };
 }
 
@@ -837,7 +837,7 @@ function onFill({ columnKey, sourceRow, targetRow }: FillEvent<Row>): Row {
 
 The updated target row. The grid passes the updated rows to [`onRowsChange`](#onrowschange)
 
-**See also:** [`FillEvent`](#fillevent)
+**See also:** [`FillArgs`](#fillargs)
 
 ###### `onScroll?`
 
@@ -1307,7 +1307,7 @@ Low-level component used by `renderToggleGroup` to render the expand/collapse co
 function useHeaderRowSelection(): {
   isIndeterminate: boolean;
   isRowSelected: boolean;
-  onRowSelectionChange: (selectRowEvent: SelectHeaderRowEvent) => void;
+  onRowSelectionChange: (args: SelectHeaderRowArgs) => void;
 };
 ```
 
@@ -1319,7 +1319,7 @@ An object with:
 
 - `isIndeterminate: boolean` - Whether some (but not all) rows are selected
 - `isRowSelected: boolean` - Whether all rows are selected
-- `onRowSelectionChange: (event: SelectHeaderRowEvent) => void` - Callback to change selection state
+- `onRowSelectionChange: (args: SelectHeaderRowArgs) => void` - Callback to change selection state
 
 **Example:**
 
@@ -1353,7 +1353,7 @@ function CustomHeaderCell() {
 function useRowSelection(): {
   isRowSelectionDisabled: boolean;
   isRowSelected: boolean;
-  onRowSelectionChange: (selectRowEvent: SelectRowEvent<any>) => void;
+  onRowSelectionChange: (args: SelectRowArgs<any>) => void;
 };
 ```
 
@@ -1365,7 +1365,7 @@ An object with:
 
 - `isRowSelectionDisabled: boolean` - Whether selection is disabled for this row
 - `isRowSelected: boolean` - Whether this row is selected
-- `onRowSelectionChange: (event: SelectRowEvent<R>) => void` - Callback to change selection state
+- `onRowSelectionChange: (args: SelectRowArgs<R>) => void` - Callback to change selection state
 
 **Example:**
 
@@ -1791,7 +1791,7 @@ Render function to render the content of the header cell.
 ##### `renderSummaryCell?`
 
 ```tsx
-readonly renderSummaryCell?: Maybe<(props: RenderSummaryCellContentProps<SR, R>) => ReactNode>;
+readonly renderSummaryCell?: Maybe<(props: RenderSummaryCellContentProps<R, SR>) => ReactNode>;
 ```
 
 Render function to render the content of summary cells.
@@ -2018,7 +2018,7 @@ Extends `Column` with additional computed properties used internally by the grid
 ```tsx
 interface CalculatedColumn<R, SR = unknown> extends Column<R, SR> {
   /** The column group that contains the column, or `undefined` if the column is not in a group */
-  readonly parent: CalculatedColumnParent<R, SR> | undefined;
+  readonly parent: CalculatedColumnGroup<R, SR> | undefined;
   /** The index of the column in the grid. Column groups are flattened and frozen columns are moved to their edge, so it can differ from the column's index in `columns` */
   readonly idx: number;
   /** Header row level, counted from the bottom header row: always `0` for columns, and negative for column groups */
@@ -2049,18 +2049,18 @@ interface CalculatedColumn<R, SR = unknown> extends Column<R, SR> {
 
 **See also:** [`Column`](#column), [`onColumnResize`](#oncolumnresize) prop on `<DataGrid />`
 
-#### `CalculatedColumnParent`
+#### `CalculatedColumnGroup`
 
 Represents a parent column group in the calculated column structure.
 
 ```tsx
-interface CalculatedColumnParent<R, SR> {
+interface CalculatedColumnGroup<R, SR> {
   readonly name: string | ReactElement;
-  readonly parent: CalculatedColumnParent<R, SR> | undefined;
+  readonly parent: CalculatedColumnGroup<R, SR> | undefined;
   readonly idx: number;
   readonly colSpan: number;
   readonly level: number;
-  readonly headerCellClass?: Maybe<string>;
+  readonly headerCellClass: Maybe<string>;
 }
 ```
 
@@ -2068,13 +2068,13 @@ interface CalculatedColumnParent<R, SR> {
 
 #### `CalculatedColumnOrColumnGroup`
 
-Union type representing either a `CalculatedColumnParent` or a `CalculatedColumn`.
+Union type representing either a `CalculatedColumnGroup` or a `CalculatedColumn`.
 
 ```tsx
-type CalculatedColumnOrColumnGroup<R, SR> = CalculatedColumnParent<R, SR> | CalculatedColumn<R, SR>;
+type CalculatedColumnOrColumnGroup<R, SR> = CalculatedColumnGroup<R, SR> | CalculatedColumn<R, SR>;
 ```
 
-**See also:** [`CalculatedColumn`](#calculatedcolumn), [`CalculatedColumnParent`](#calculatedcolumnparent)
+**See also:** [`CalculatedColumn`](#calculatedcolumn), [`CalculatedColumnGroup`](#calculatedcolumngroup)
 
 #### `DefaultColumnOptions`
 
@@ -2191,7 +2191,7 @@ function renderEditor({ row, column, onRowChange, onClose }: RenderEditCellConte
 Props passed to summary cell content renderers ([`column.renderSummaryCell`](#rendersummarycell)).
 
 ```tsx
-interface RenderSummaryCellContentProps<SR, R = unknown> {
+interface RenderSummaryCellContentProps<R, SR = unknown> {
   column: CalculatedColumn<R, SR>;
   row: SR;
   tabIndex: number;
@@ -2675,12 +2675,12 @@ interface RowsChangeData<R, SR = unknown> {
 
 **See also:** [`onRowsChange`](#onrowschange) prop on `<DataGrid />`
 
-#### `SelectRowEvent`
+#### `SelectRowArgs`
 
-Event object for row selection changes.
+Arguments for row selection changes.
 
 ```tsx
-interface SelectRowEvent<R> {
+interface SelectRowArgs<R> {
   row: R;
   checked: boolean;
   isShiftClick: boolean;
@@ -2689,24 +2689,24 @@ interface SelectRowEvent<R> {
 
 **See also:** [`useRowSelection`](#userowselection) hook
 
-#### `SelectHeaderRowEvent`
+#### `SelectHeaderRowArgs`
 
-Event object for header row selection changes.
+Arguments for header row selection changes.
 
 ```tsx
-interface SelectHeaderRowEvent {
+interface SelectHeaderRowArgs {
   checked: boolean;
 }
 ```
 
 **See also:** [`useHeaderRowSelection`](#useheaderrowselection) hook
 
-#### `FillEvent`
+#### `FillArgs`
 
-Event object for drag-fill operations.
+Arguments for drag-fill operations.
 
 ```tsx
-interface FillEvent<R> {
+interface FillArgs<R> {
   columnKey: string;
   sourceRow: R;
   targetRow: R;

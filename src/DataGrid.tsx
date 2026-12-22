@@ -50,14 +50,14 @@ import type {
   ColumnOrColumnGroup,
   ColumnWidths,
   Direction,
-  FillEvent,
+  FillArgs,
   Maybe,
   Position,
   Renderers,
   RowsChangeData,
   SetActivePositionOptions,
-  SelectHeaderRowEvent,
-  SelectRowEvent,
+  SelectHeaderRowArgs,
+  SelectRowArgs,
   SortColumn
 } from './types';
 import { defaultRenderCell } from './Cell';
@@ -550,7 +550,7 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    *
    * @example
    * ```tsx
-   * function onFill({ columnKey, sourceRow, targetRow }: FillEvent<Row>): Row {
+   * function onFill({ columnKey, sourceRow, targetRow }: FillArgs<Row>): Row {
    *   return { ...targetRow, [columnKey]: sourceRow[columnKey as keyof Row] };
    * }
    *
@@ -559,9 +559,9 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    *
    * @returns The updated target row. The grid passes the updated rows to {@linkcode DataGridProps.onRowsChange | onRowsChange}
    *
-   * @see {@linkcode FillEvent}
+   * @see {@linkcode FillArgs}
    */
-  onFill?: Maybe<(event: FillEvent<NoInfer<R>>) => NoInfer<R>>;
+  onFill?: Maybe<(args: FillArgs<NoInfer<R>>) => NoInfer<R>>;
   /**
    * Native DOM `onScroll` prop.
    */
@@ -1035,7 +1035,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
   /**
    * event handlers
    */
-  function selectHeaderRow(args: SelectHeaderRowEvent) {
+  function selectHeaderRow(args: SelectHeaderRowArgs) {
     if (!onSelectedRowsChange) return;
 
     assertIsValidGetRowKey<R, K>(getRowKey);
@@ -1053,7 +1053,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     onSelectedRowsChange(newSelectedRows);
   }
 
-  function selectRow(args: SelectRowEvent<R>) {
+  function selectRow(args: SelectRowArgs<R>) {
     if (!onSelectedRowsChange) return;
 
     assertIsValidGetRowKey<R, K>(getRowKey);
