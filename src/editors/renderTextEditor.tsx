@@ -11,7 +11,7 @@ const textEditorInternalClassname = css`
     block-size: 100%;
     padding-block: 0;
     padding-inline: 6px;
-    border: 2px solid #ccc;
+    border: 2px solid light-dark(#8f8f8f, #ccc);
     vertical-align: top;
     color: var(--rdg-color);
     background-color: var(--rdg-background-color);
@@ -25,7 +25,7 @@ const textEditorInternalClassname = css`
     }
 
     &::placeholder {
-      color: #999;
+      color: light-dark(#767676, #999);
       opacity: 1;
     }
   }
@@ -38,17 +38,34 @@ function autoFocusAndSelect(input: HTMLInputElement | null) {
   input?.select();
 }
 
-export function renderTextEditor<TRow, TSummaryRow>({
+/**
+ * A basic text editor provided for convenience.
+ *
+ * @example
+ * ```tsx
+ * import { renderTextEditor, type Column } from 'react-data-grid';
+ *
+ * const columns: readonly Column<Row>[] = [
+ *   {
+ *     key: 'title',
+ *     name: 'Title',
+ *     renderEditCell: renderTextEditor
+ *   }
+ * ];
+ * ```
+ */
+export function renderTextEditor<R, SR>({
   row,
   column,
   onRowChange,
   onClose
-}: RenderEditCellContentProps<TRow, TSummaryRow>) {
+}: RenderEditCellContentProps<R, SR>) {
   return (
     <input
+      aria-label={typeof column.name === 'string' ? column.name : undefined}
       className={textEditorClassname}
       ref={autoFocusAndSelect}
-      value={row[column.key as keyof TRow] as unknown as string}
+      value={row[column.key as keyof R] as unknown as string}
       onChange={(event) => onRowChange({ ...row, [column.key]: event.target.value })}
       onBlur={() => onClose(true, false)}
     />
