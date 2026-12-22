@@ -1872,12 +1872,12 @@ The number of columns to span, or `undefined` for no spanning
 ##### `frozen?`
 
 ```tsx
-readonly frozen?: Maybe<ColumnFrozen | true>;
+readonly frozen?: Maybe<ColumnFrozen>;
 ```
 
 Determines whether the column is frozen, and on which edge. Frozen columns stay in place when the grid is scrolled horizontally.
 
-- `'start'` (or `true` for backward compatibility) — pins the column to the start edge (left in LTR, right in RTL).
+- `'start'` — pins the column to the start edge (left in LTR, right in RTL).
 - `'end'` — pins the column to the end edge (right in LTR, left in RTL).
 - `false` — the column scrolls with the rest of the grid.
 

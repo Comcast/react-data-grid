@@ -28,7 +28,8 @@ function setupGrid(
       key,
       name: key,
       width: 100 + ((i * 10) % 50),
-      frozen: i < frozenColumnCount ? true : i >= columnCount - endFrozenColumnCount ? 'end' : false
+      frozen:
+        i < frozenColumnCount ? 'start' : i >= columnCount - endFrozenColumnCount ? 'end' : false
     });
   }
 
@@ -324,7 +325,7 @@ test('virtualization is disabled with some frozen columns', async () => {
 test('virtualization is disabled with frozen columns wider than the grid', async () => {
   await setup<unknown, unknown>({
     columns: [
-      { key: '0', name: '0', width: 150, frozen: true },
+      { key: '0', name: '0', width: 150, frozen: 'start' },
       { key: '1', name: '1', width: 100 },
       { key: '2', name: '2', width: 100 }
     ],

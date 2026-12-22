@@ -165,7 +165,7 @@ export interface Column<R, SR = unknown> {
   /**
    * Determines whether the column is frozen, and on which edge. Frozen columns stay in place when the grid is scrolled horizontally.
    *
-   * - `'start'` (or `true` for backward compatibility) — pins the column to the start edge (left in LTR, right in RTL).
+   * - `'start'` — pins the column to the start edge (left in LTR, right in RTL).
    * - `'end'` — pins the column to the end edge (right in LTR, left in RTL).
    * - `false` — the column scrolls with the rest of the grid.
    *
@@ -182,7 +182,7 @@ export interface Column<R, SR = unknown> {
    *
    * @see {@linkcode ColumnFrozen}
    */
-  readonly frozen?: Maybe<ColumnFrozen | true>;
+  readonly frozen?: Maybe<ColumnFrozen>;
   /**
    * Enable resizing of the column.
    *

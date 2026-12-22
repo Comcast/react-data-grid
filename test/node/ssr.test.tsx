@@ -9,7 +9,7 @@ interface Row {
 }
 
 const columns: readonly Column<Row>[] = [
-  { key: 'id', name: 'ID', frozen: true },
+  { key: 'id', name: 'ID', frozen: 'start' },
   { key: 'title', name: 'Title' }
 ];
 
