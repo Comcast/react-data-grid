@@ -23,7 +23,7 @@ export { DataGridRenderersContext } from './DataGridRenderersContext';
 
 // Other
 export { SelectColumn, SELECT_COLUMN_KEY } from './Columns';
-export { isGroupRow } from './TreeDataGrid';
+export { isRowGroup } from './TreeDataGrid';
 
 // Types
 export type {
@@ -42,7 +42,7 @@ export type {
   RenderEditCellContentProps,
   RenderSummaryCellContentProps,
   RenderGroupCellContentProps,
-  GroupRow,
+  RowGroup,
   RenderRowProps,
   RenderCellProps,
   RenderCheckboxProps,

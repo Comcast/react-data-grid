@@ -112,7 +112,7 @@ export interface Column<R, SR = unknown> {
   /** Render function to render the content of summary cells. */
   readonly renderSummaryCell?: Maybe<(props: RenderSummaryCellContentProps<SR, R>) => ReactNode>;
   /**
-   * Render function to render the content of group cells when using `TreeDataGrid`. The group row is passed as `row`, a {@linkcode GroupRow} with the group's key, rows, and expanded state.
+   * Render function to render the content of group cells when using `TreeDataGrid`. The group row is passed as `row`, a {@linkcode RowGroup} with the group's key, rows, and expanded state.
    *
    * @example
    * ```tsx
@@ -121,7 +121,7 @@ export interface Column<R, SR = unknown> {
    *     key: 'gold',
    *     name: 'Gold',
    *     renderGroupCell({ row }) {
-   *       return row.childRows.reduce((sum, childRow) => sum + childRow.gold, 0);
+   *       return row.leafRows.reduce((sum, leafRow) => sum + leafRow.gold, 0);
    *     }
    *   }
    * ];
@@ -378,12 +378,12 @@ export interface RenderSummaryCellContentProps<SR, R = unknown> {
 /**
  * Props passed to group cell content renderers ({@linkcode Column.renderGroupCell | column.renderGroupCell}) when using `TreeDataGrid`.
  *
- * @see {@linkcode Column.renderGroupCell | column.renderGroupCell}, {@linkcode renderToggleGroup} function, {@linkcode ToggleGroup | <ToggleGroup />}, {@linkcode GroupRow}
+ * @see {@linkcode Column.renderGroupCell | column.renderGroupCell}, {@linkcode renderToggleGroup} function, {@linkcode ToggleGroup | <ToggleGroup />}, {@linkcode RowGroup}
  */
 export interface RenderGroupCellContentProps<R, SR = unknown> {
   column: CalculatedColumn<R, SR>;
   /** The group row: its key, rows, expanded state, level, and ID */
-  row: GroupRow<R>;
+  row: RowGroup<R>;
   tabIndex: number;
   /** Expands or collapses the group */
   toggleGroup: () => void;
@@ -542,7 +542,7 @@ interface ActiveCellKeyDownArgs<R, SR = unknown, TActiveRow = R> {
    * undefined if the active position is a row instead of a cell
    */
   column: CalculatedColumn<R, SR> | undefined;
-  /** The active row. In `TreeDataGrid`, it can be a `GroupRow`, see `isGroupRow` */
+  /** The active row. In `TreeDataGrid`, it can be a `RowGroup`, see `isRowGroup` */
   row: TActiveRow;
   rowIdx: number;
   setActivePosition: (position: Position, options?: SetActivePositionOptions) => void;
@@ -572,7 +572,7 @@ interface EditCellKeyDownArgs<R, SR = unknown> {
  * }
  * ```
  *
- * @template TActiveRow The type of the active row in `ACTIVE` mode, `R | GroupRow<R>` in `TreeDataGrid`
+ * @template TActiveRow The type of the active row in `ACTIVE` mode, `R | RowGroup<R>` in `TreeDataGrid`
  *
  * @see {@linkcode DataGridProps.onCellKeyDown | onCellKeyDown} prop on `<DataGrid />`, {@linkcode TreeCellKeyDownArgs}
  */
@@ -583,7 +583,7 @@ export type CellKeyDownArgs<R, SR = unknown, TActiveRow = R> =
 /**
  * Arguments passed to `onActivePositionChange`.
  *
- * @template TActiveRow The type of the active row, `R | GroupRow<R>` in `TreeDataGrid`
+ * @template TActiveRow The type of the active row, `R | RowGroup<R>` in `TreeDataGrid`
  *
  * @see {@linkcode DataGridProps.onActivePositionChange | onActivePositionChange} prop on `<DataGrid />`, {@linkcode TreePositionChangeArgs}
  */
@@ -593,7 +593,7 @@ export interface PositionChangeArgs<R, SR = unknown, TActiveRow = R> {
   /**
    * row object of the active position,
    * undefined if the active position is on a header or summary row.
-   * In `TreeDataGrid`, it can be a `GroupRow`, see `isGroupRow`
+   * In `TreeDataGrid`, it can be a `RowGroup`, see `isRowGroup`
    */
   row: TActiveRow | undefined;
   /**
@@ -606,16 +606,16 @@ export interface PositionChangeArgs<R, SR = unknown, TActiveRow = R> {
 /**
  * Arguments passed to the `onCellKeyDown` handler of `TreeDataGrid`: the active row can be a group row.
  *
- * @see {@linkcode TreeDataGridProps.onCellKeyDown | onCellKeyDown} prop on `<TreeDataGrid />`, {@linkcode CellKeyDownArgs}, {@linkcode isGroupRow}
+ * @see {@linkcode TreeDataGridProps.onCellKeyDown | onCellKeyDown} prop on `<TreeDataGrid />`, {@linkcode CellKeyDownArgs}, {@linkcode isRowGroup}
  */
-export type TreeCellKeyDownArgs<R, SR = unknown> = CellKeyDownArgs<R, SR, R | GroupRow<R>>;
+export type TreeCellKeyDownArgs<R, SR = unknown> = CellKeyDownArgs<R, SR, R | RowGroup<R>>;
 
 /**
  * Arguments passed to the `onActivePositionChange` handler of `TreeDataGrid`: the active row can be a group row.
  *
- * @see {@linkcode TreeDataGridProps.onActivePositionChange | onActivePositionChange} prop on `<TreeDataGrid />`, {@linkcode PositionChangeArgs}, {@linkcode isGroupRow}
+ * @see {@linkcode TreeDataGridProps.onActivePositionChange | onActivePositionChange} prop on `<TreeDataGrid />`, {@linkcode PositionChangeArgs}, {@linkcode isRowGroup}
  */
-export type TreePositionChangeArgs<R, SR = unknown> = PositionChangeArgs<R, SR, R | GroupRow<R>>;
+export type TreePositionChangeArgs<R, SR = unknown> = PositionChangeArgs<R, SR, R | RowGroup<R>>;
 
 /**
  * Handler type used by `onCellMouseDown`, `onCellClick`, `onCellDoubleClick`, and `onCellContextMenu`. This helper type is not exported; the shape is shown for reference.
@@ -732,13 +732,13 @@ export type CellCopyArgs<R, SR = unknown> = CellCopyPasteArgs<R, SR>;
 export type CellPasteArgs<R, SR = unknown> = CellCopyPasteArgs<R, SR>;
 
 /**
- * Represents a group row in `TreeDataGrid`.
+ * Represents a group of rows in `TreeDataGrid`, which the grid displays as a group row.
  *
  * @see {@linkcode RenderGroupCellContentProps}, {@linkcode RowHeightArgs}, {@linkcode TreeDataGrid | <TreeDataGrid />}
  */
-export interface GroupRow<R> {
+export interface RowGroup<R> {
   /** The rows of the group, including the rows of its subgroups */
-  readonly childRows: readonly R[];
+  readonly leafRows: readonly R[];
   /** The group's ID, returned by `getGroupId` */
   readonly id: string;
   /** The ID of the parent group, or `undefined` on the first level */
@@ -822,9 +822,9 @@ export type ColSpanArgs<R, SR> =
  * <TreeDataGrid rowHeight={getRowHeight} ... />
  * ```
  *
- * @see {@linkcode TreeDataGridProps.rowHeight | rowHeight} prop on `<TreeDataGrid />`, {@linkcode GroupRow}
+ * @see {@linkcode TreeDataGridProps.rowHeight | rowHeight} prop on `<TreeDataGrid />`, {@linkcode RowGroup}
  */
-export type RowHeightArgs<R> = { type: 'ROW'; row: R } | { type: 'GROUP'; row: GroupRow<R> };
+export type RowHeightArgs<R> = { type: 'ROW'; row: R } | { type: 'GROUP'; row: RowGroup<R> };
 
 /**
  * Props for custom sort icon renderers.

@@ -1085,17 +1085,17 @@ The following `DataGrid` props are not supported in `TreeDataGrid`:
 
 **Group rows in callbacks:**
 
-Callbacks that receive the active row receive group rows too: `onCellKeyDown` and `onActivePositionChange`. Their arguments are typed with [`TreeCellKeyDownArgs`](#treecellkeydownargs) and [`TreePositionChangeArgs`](#treepositionchangeargs); use [`isGroupRow`](#isgrouprow) to tell group rows apart from regular rows.
+Callbacks that receive the active row receive group rows too: `onCellKeyDown` and `onActivePositionChange`. Their arguments are typed with [`TreeCellKeyDownArgs`](#treecellkeydownargs) and [`TreePositionChangeArgs`](#treepositionchangeargs); use [`isRowGroup`](#isrowgroup) to tell group rows apart from regular rows.
 
 **Example:**
 
 ```tsx
-import { isGroupRow, type CellKeyboardEvent, type TreeCellKeyDownArgs } from 'react-data-grid';
+import { isRowGroup, type CellKeyboardEvent, type TreeCellKeyDownArgs } from 'react-data-grid';
 
 function onCellKeyDown(args: TreeCellKeyDownArgs<Row>, event: CellKeyboardEvent) {
   if (args.mode !== 'ACTIVE') return;
-  if (isGroupRow(args.row)) {
-    console.log(`Group ${args.row.groupKey} with ${args.row.childRows.length} rows`);
+  if (isRowGroup(args.row)) {
+    console.log(`Group ${args.row.groupKey} with ${args.row.leafRows.length} rows`);
     return;
   }
   console.log(args.row.name);
@@ -1139,7 +1139,7 @@ function getRowHeight(args: RowHeightArgs<Row>): number {
 onCellKeyDown?: Maybe<(args: TreeCellKeyDownArgs<R, SR>, event: CellKeyboardEvent) => void>;
 ```
 
-Callback triggered when a key is pressed in a cell or a row, including group rows. Unlike `DataGrid`, the active row in `ACTIVE` mode can be a group row: use [`isGroupRow`](#isgrouprow) to narrow it.
+Callback triggered when a key is pressed in a cell or a row, including group rows. Unlike `DataGrid`, the active row in `ACTIVE` mode can be a group row: use [`isRowGroup`](#isrowgroup) to narrow it.
 
 **See also:** [`TreeCellKeyDownArgs`](#treecellkeydownargs), [`onCellKeyDown`](#oncellkeydown) prop on `<DataGrid />`
 
@@ -1149,7 +1149,7 @@ Callback triggered when a key is pressed in a cell or a row, including group row
 onActivePositionChange?: Maybe<(args: TreePositionChangeArgs<R, SR>) => void>;
 ```
 
-Callback triggered when the active position changes, including to a group row or a cell of one: use [`isGroupRow`](#isgrouprow) to narrow the row.
+Callback triggered when the active position changes, including to a group row or a cell of one: use [`isRowGroup`](#isrowgroup) to narrow the row.
 
 **See also:** [`TreePositionChangeArgs`](#treepositionchangeargs)
 
@@ -1611,10 +1611,10 @@ import { SELECT_COLUMN_KEY } from 'react-data-grid';
 const nonSelectColumns = columns.filter((column) => column.key !== SELECT_COLUMN_KEY);
 ```
 
-#### `isGroupRow()`
+#### `isRowGroup()`
 
 ```tsx
-function isGroupRow<R>(row: R | GroupRow<R>): row is GroupRow<R>;
+function isRowGroup<R>(row: R | RowGroup<R>): row is RowGroup<R>;
 ```
 
 Returns whether a row of a `TreeDataGrid` is a group row, e.g., the active row passed to `onCellKeyDown` or `onActivePositionChange`.
@@ -1622,15 +1622,15 @@ Returns whether a row of a `TreeDataGrid` is a group row, e.g., the active row p
 **Example:**
 
 ```tsx
-import { isGroupRow, type TreePositionChangeArgs } from 'react-data-grid';
+import { isRowGroup, type TreePositionChangeArgs } from 'react-data-grid';
 
 function onActivePositionChange({ row }: TreePositionChangeArgs<Row>) {
-  if (row === undefined || isGroupRow(row)) return;
+  if (row === undefined || isRowGroup(row)) return;
   console.log(row.name);
 }
 ```
 
-**See also:** [`GroupRow`](#grouprow), [`TreeCellKeyDownArgs`](#treecellkeydownargs), [`TreePositionChangeArgs`](#treepositionchangeargs)
+**See also:** [`RowGroup`](#rowgroup), [`TreeCellKeyDownArgs`](#treecellkeydownargs), [`TreePositionChangeArgs`](#treepositionchangeargs)
 
 ### Types
 
@@ -1802,7 +1802,7 @@ Render function to render the content of summary cells.
 readonly renderGroupCell?: Maybe<(props: RenderGroupCellContentProps<R, SR>) => ReactNode>;
 ```
 
-Render function to render the content of group cells when using `TreeDataGrid`. The group row is passed as `row`, a [`GroupRow`](#grouprow) with the group's key, rows, and expanded state.
+Render function to render the content of group cells when using `TreeDataGrid`. The group row is passed as `row`, a [`RowGroup`](#rowgroup) with the group's key, rows, and expanded state.
 
 **Example:**
 
@@ -1812,7 +1812,7 @@ const columns: readonly Column<Row>[] = [
     key: 'gold',
     name: 'Gold',
     renderGroupCell({ row }) {
-      return row.childRows.reduce((sum, childRow) => sum + childRow.gold, 0);
+      return row.leafRows.reduce((sum, leafRow) => sum + leafRow.gold, 0);
     }
   }
 ];
@@ -2208,23 +2208,23 @@ Props passed to group cell content renderers ([`column.renderGroupCell`](#render
 interface RenderGroupCellContentProps<R, SR = unknown> {
   column: CalculatedColumn<R, SR>;
   /** The group row: its key, rows, expanded state, level, and ID */
-  row: GroupRow<R>;
+  row: RowGroup<R>;
   tabIndex: number;
   /** Expands or collapses the group */
   toggleGroup: () => void;
 }
 ```
 
-**See also:** [`column.renderGroupCell`](#rendergroupcell), [`renderToggleGroup`](#rendertogglegroup) function, [`<ToggleGroup />`](#togglegroup-), [`GroupRow`](#grouprow)
+**See also:** [`column.renderGroupCell`](#rendergroupcell), [`renderToggleGroup`](#rendertogglegroup) function, [`<ToggleGroup />`](#togglegroup-), [`RowGroup`](#rowgroup)
 
-#### `GroupRow`
+#### `RowGroup`
 
-Represents a group row in `TreeDataGrid`.
+Represents a group of rows in `TreeDataGrid`, which the grid displays as a group row.
 
 ```tsx
-interface GroupRow<R> {
+interface RowGroup<R> {
   /** The rows of the group, including the rows of its subgroups */
-  readonly childRows: readonly R[];
+  readonly leafRows: readonly R[];
   /** The group's ID, returned by `getGroupId` */
   readonly id: string;
   /** The ID of the parent group, or `undefined` on the first level */
@@ -2453,7 +2453,7 @@ interface ActiveCellKeyDownArgs<R, SR = unknown, TActiveRow = R> {
    * undefined if the active position is a row instead of a cell
    */
   column: CalculatedColumn<R, SR> | undefined;
-  /** The active row. In `TreeDataGrid`, it can be a `GroupRow`, see `isGroupRow` */
+  /** The active row. In `TreeDataGrid`, it can be a `RowGroup`, see `isRowGroup` */
   row: TActiveRow;
   rowIdx: number;
   setActivePosition: (position: Position, options?: SetActivePositionOptions) => void;
@@ -2535,7 +2535,7 @@ interface PositionChangeArgs<R, SR = unknown, TActiveRow = R> {
   /**
    * row object of the active position,
    * undefined if the active position is on a header or summary row.
-   * In `TreeDataGrid`, it can be a `GroupRow`, see `isGroupRow`
+   * In `TreeDataGrid`, it can be a `RowGroup`, see `isRowGroup`
    */
   row: TActiveRow | undefined;
   /**
@@ -2553,20 +2553,20 @@ interface PositionChangeArgs<R, SR = unknown, TActiveRow = R> {
 Arguments passed to the `onCellKeyDown` handler of `TreeDataGrid`: the active row can be a group row.
 
 ```tsx
-type TreeCellKeyDownArgs<R, SR = unknown> = CellKeyDownArgs<R, SR, R | GroupRow<R>>;
+type TreeCellKeyDownArgs<R, SR = unknown> = CellKeyDownArgs<R, SR, R | RowGroup<R>>;
 ```
 
-**See also:** [`onCellKeyDown`](#oncellkeydown-1) prop on `<TreeDataGrid />`, [`CellKeyDownArgs`](#cellkeydownargs), [`isGroupRow`](#isgrouprow)
+**See also:** [`onCellKeyDown`](#oncellkeydown-1) prop on `<TreeDataGrid />`, [`CellKeyDownArgs`](#cellkeydownargs), [`isRowGroup`](#isrowgroup)
 
 #### `TreePositionChangeArgs`
 
 Arguments passed to the `onActivePositionChange` handler of `TreeDataGrid`: the active row can be a group row.
 
 ```tsx
-type TreePositionChangeArgs<R, SR = unknown> = PositionChangeArgs<R, SR, R | GroupRow<R>>;
+type TreePositionChangeArgs<R, SR = unknown> = PositionChangeArgs<R, SR, R | RowGroup<R>>;
 ```
 
-**See also:** [`onActivePositionChange`](#onactivepositionchange-1) prop on `<TreeDataGrid />`, [`PositionChangeArgs`](#positionchangeargs), [`isGroupRow`](#isgrouprow)
+**See also:** [`onActivePositionChange`](#onactivepositionchange-1) prop on `<TreeDataGrid />`, [`PositionChangeArgs`](#positionchangeargs), [`isRowGroup`](#isrowgroup)
 
 #### `ColSpanArgs`
 
@@ -2620,7 +2620,7 @@ type RowHeightArgs<R> =
     }
   | {
       type: 'GROUP';
-      row: GroupRow<R>;
+      row: RowGroup<R>;
     };
 ```
 
@@ -2637,7 +2637,7 @@ function getRowHeight(args: RowHeightArgs<Row>): number {
 <TreeDataGrid rowHeight={getRowHeight} ... />
 ```
 
-**See also:** [`rowHeight`](#rowheight-1) prop on `<TreeDataGrid />`, [`GroupRow`](#grouprow)
+**See also:** [`rowHeight`](#rowheight-1) prop on `<TreeDataGrid />`, [`RowGroup`](#rowgroup)
 
 #### `SortColumn`
 
