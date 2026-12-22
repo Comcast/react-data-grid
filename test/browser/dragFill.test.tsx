@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { commands, page, userEvent, type Locator } from 'vite-plus/test/browser';
+import { page, userEvent, type Locator } from 'vite-plus/test/browser';
 
 import { DataGrid } from '../../src';
 import type { Column, FillEvent } from '../../src';
@@ -51,10 +51,27 @@ function DragFillTest({
   );
 }
 
+async function dragFill(from: string, to: string) {
+  await userEvent.click(page.getCell({ name: from }));
+
+  await userEvent.pointer([
+    { target: dragHandle, keys: '[MouseLeft>]' },
+    { target: page.getCell({ name: to }) },
+    { keys: '[/MouseLeft]' }
+  ]);
+}
+
 test('should not allow dragFill if onFill is undefined', async () => {
   await setup(false);
   await userEvent.click(getCellsAtRowIndex(0).nth(0));
   await expect.element(dragHandle).not.toBeInTheDocument();
+});
+
+test('should not apply the column width constraints to the drag handle', async () => {
+  await setup();
+  await userEvent.click(getCellsAtRowIndex(0).nth(0));
+  // the column's `minWidth` is 50px
+  await expect.element(dragHandle).toHaveStyle({ width: '8px' });
 });
 
 test('should allow dragFill if onFill is specified', async () => {
@@ -70,7 +87,7 @@ test('should allow dragFill if onFill is specified', async () => {
 
 test('should update single row using mouse', async () => {
   await setup();
-  await commands.dragFill('a1', 'a2');
+  await dragFill('a1', 'a2');
   await expect.element(getCellsAtRowIndex(1).nth(0)).toHaveTextContent('a1');
   await expect.element(getCellsAtRowIndex(2).nth(0)).toHaveTextContent('a3');
   await expect.element(getCellsAtRowIndex(0).nth(0)).toHaveFocus();
@@ -78,7 +95,7 @@ test('should update single row using mouse', async () => {
 
 test('should update multiple rows using mouse', async () => {
   await setup();
-  await commands.dragFill('a1', 'a4');
+  await dragFill('a1', 'a4');
   await expect.element(getCellsAtRowIndex(1).nth(0)).toHaveTextContent('a1');
   await expect.element(getCellsAtRowIndex(2).nth(0)).toHaveTextContent('a1');
   await expect.element(getCellsAtRowIndex(3).nth(0)).toHaveTextContent('a4'); // read-only cell
@@ -86,7 +103,7 @@ test('should update multiple rows using mouse', async () => {
 
 test('should allow drag up using mouse', async () => {
   await setup();
-  await commands.dragFill('a3', 'a1');
+  await dragFill('a3', 'a1');
   await expect.element(getCellsAtRowIndex(0).nth(0)).toHaveTextContent('a3');
   await expect.element(getCellsAtRowIndex(1).nth(0)).toHaveTextContent('a3');
   await expect.element(getCellsAtRowIndex(2).nth(0)).toHaveTextContent('a3');
@@ -104,7 +121,7 @@ test('should not show the drag handle on a cell whose editable function returns 
 
 test('should allow dragFill on an editable column without renderEditCell', async () => {
   await setup(true, [{ key: 'col', name: 'Col', editable: true }]);
-  await commands.dragFill('a1', 'a3');
+  await dragFill('a1', 'a3');
   await expect.element(getCellsAtRowIndex(1).nth(0)).toHaveTextContent('a1');
   await expect.element(getCellsAtRowIndex(2).nth(0)).toHaveTextContent('a1');
   await expect.element(getCellsAtRowIndex(3).nth(0)).toHaveTextContent('a4');
