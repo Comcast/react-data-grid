@@ -15,6 +15,9 @@ import { compare, getRowKey } from '../utils';
 import { useDirection } from '../directionContext';
 
 export const Route = createFileRoute('/CustomizableRenderers')({
+  staticData: {
+    title: 'Customizable Renderers'
+  },
   component: CustomizableRenderers
 });
 
@@ -30,7 +33,7 @@ const selectCellClassname = css`
 
 const sortPriorityClassname = css`
   color: gray;
-  margin-left: 2px;
+  margin-inline-start: 2px;
 `;
 
 interface Row {
