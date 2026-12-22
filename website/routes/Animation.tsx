@@ -6,6 +6,9 @@ import { DataGrid, type Column } from '../../src';
 import { useDirection } from '../directionContext';
 
 export const Route = createFileRoute('/Animation')({
+  staticData: {
+    title: 'Animation'
+  },
   component: Animation
 });
 
@@ -13,7 +16,7 @@ const rangeClassname = css`
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-block-end: 8px;
 `;
 
 const transitionClassname = css`

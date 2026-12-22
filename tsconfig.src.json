@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "declarationMap": true,
     "lib": ["ESNext", "DOM"],
     "noEmit": false
   },

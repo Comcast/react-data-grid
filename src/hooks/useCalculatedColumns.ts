@@ -162,10 +162,12 @@ export function useCalculatedColumns<R, SR>({
 
         columns.push(column);
 
-        if (frozen === 'start') {
-          startFrozenColumnCount += 1;
-        } else if (frozen === 'end') {
-          endFrozenColumnCount += 1;
+        if (frozen !== false) {
+          if (frozen === 'start') {
+            startFrozenColumnCount += 1;
+          } else {
+            endFrozenColumnCount += 1;
+          }
         }
 
         if (level > headerRowsCount) {

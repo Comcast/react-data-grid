@@ -6,8 +6,10 @@ const arrow = css`
   @layer rdg.SortIcon {
     fill: currentColor;
 
-    > path {
-      transition: d 0.1s;
+    @media (prefers-reduced-motion: no-preference) {
+      > path {
+        transition: d 0.1s;
+      }
     }
   }
 `;
@@ -23,6 +25,9 @@ export default function renderSortStatus({ sortDirection, priority }: RenderSort
   );
 }
 
+/**
+ * Renders the sort direction arrow icon.
+ */
 export function renderSortIcon({ sortDirection }: RenderSortIconProps) {
   if (sortDirection === undefined) return null;
 
@@ -33,6 +38,9 @@ export function renderSortIcon({ sortDirection }: RenderSortIconProps) {
   );
 }
 
+/**
+ * Renders the sort priority number for multi-column sorting.
+ */
 export function renderSortPriority({ priority }: RenderSortPriorityProps) {
   return priority;
 }
