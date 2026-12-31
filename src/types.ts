@@ -667,7 +667,6 @@ export interface RenderRowProps<R, SR = unknown> extends BaseRenderRowProps<R, S
   activeCellEditor: ReactElement<EditCellProps<R, SR>> | undefined;
   onRowChange: (column: CalculatedColumn<R, SR>, rowIdx: number, newRow: R) => void;
   rowClass: Maybe<(row: R, rowIdx: number) => Maybe<string>>;
-  isTreeGrid: boolean;
 }
 
 /**

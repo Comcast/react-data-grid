@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Key, KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -77,7 +77,9 @@ import {
   frozenColumnShadowStartTopClassname,
   viewportDraggingClassname
 } from './style/core';
+import { rowActiveClassname } from './style/row';
 import SummaryRow from './SummaryRow';
+import { TreeGridContext } from './TreeGridContext';
 
 /**
  * Default options applied to all columns.
@@ -583,6 +585,8 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
   /**
    * Custom renderers for cells, rows, and other components.
    *
+   * A custom renderer that renders its own row element must spread the DOM props it receives, e.g., `tabIndex`, `className`, and `aria-*` attributes, onto that element. This is how row focus reaches it in a `TreeDataGrid`, which passes the active row's `tabIndex` and `rdg-row-active` class as DOM props.
+   *
    * @example
    * ```tsx
    * import { DataGrid, Row, type Renderers } from 'react-data-grid';
@@ -668,12 +672,6 @@ export interface DataGridProps<R, SR = unknown, K extends Key = Key> {
    * Custom styles for the grid.
    */
   style?: React.CSSProperties | undefined;
-  /**
-   * ARIA role for the grid container.
-   *
-   * @default `'grid'`
-   */
-  role?: React.AriaRole | undefined;
   /**
    * The label of the grid. We recommend providing a label using `aria-label` or `aria-labelledby`.
    */
@@ -774,7 +772,6 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
     headerRowClass,
     direction: rawDirection,
     // ARIA
-    role: rawRole,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     'aria-description': ariaDescription,
@@ -788,7 +785,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
    * defaults
    */
   const contextRenderers = useRenderers<R, SR>();
-  const role = rawRole ?? 'grid';
+  const isTreeGrid = use(TreeGridContext);
   const rowHeight = rawRowHeight ?? 35;
   const headerRowHeight = rawHeaderRowHeight ?? (typeof rowHeight === 'number' ? rowHeight : 35);
   const summaryRowHeight = rawSummaryRowHeight ?? (typeof rowHeight === 'number' ? rowHeight : 35);
@@ -862,7 +859,6 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
   /**
    * computed values
    */
-  const isTreeGrid = role === 'treegrid';
   const topSummaryRowsCount = topSummaryRows?.length ?? 0;
   const bottomSummaryRowsCount = bottomSummaryRows?.length ?? 0;
   const summaryRowsCount = topSummaryRowsCount + bottomSummaryRowsCount;
@@ -1648,8 +1644,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
       draggedOverCellIdx: getDraggedOverCellIdx(rowIdx),
       onRowChange: updateRowLatest,
       setActivePosition: setPositionLatest,
-      activeCellEditor: getCellEditor(rowIdx),
-      isTreeGrid
+      activeCellEditor: getCellEditor(rowIdx)
     });
   }
 
@@ -1679,7 +1674,7 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
   return (
     <div
       ref={gridRef}
-      role={role}
+      role={isTreeGrid ? 'treegrid' : 'grid'}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       aria-description={ariaDescription}
@@ -1716,100 +1711,107 @@ export function DataGrid<R, SR = unknown, K extends Key = Key>(props: DataGridPr
       data-cy={dataCy}
     >
       <DataGridRenderersContext value={defaultGridComponents}>
-        <HeaderRowSelectionChangeContext value={selectHeaderRowLatest}>
-          <HeaderRowSelectionContext value={headerSelectionValue}>
-            {Array.from({ length: groupedColumnHeaderRowsCount }, (_, index) => (
-              <GroupedColumnHeaderRow
-                key={index}
-                rowIdx={index + 1}
-                level={-groupedColumnHeaderRowsCount + index}
+        {/* a grid rendered in a cell is not a tree grid */}
+        <TreeGridContext value={false}>
+          <HeaderRowSelectionChangeContext value={selectHeaderRowLatest}>
+            <HeaderRowSelectionContext value={headerSelectionValue}>
+              {Array.from({ length: groupedColumnHeaderRowsCount }, (_, index) => (
+                <GroupedColumnHeaderRow
+                  key={index}
+                  rowIdx={index + 1}
+                  level={-groupedColumnHeaderRowsCount + index}
+                  mapViewportColumns={mapViewportColumns}
+                  activeCellIdx={
+                    activePosition.rowIdx === minRowIdx + index ? activePosition.idx : undefined
+                  }
+                  setPosition={selectHeaderCellLatest}
+                />
+              ))}
+              <HeaderRow
+                headerRowClass={headerRowClass}
+                rowIdx={headerRowsCount}
                 mapViewportColumns={mapViewportColumns}
+                onColumnResize={handleColumnResizeLatest}
+                onColumnResizeEnd={handleColumnResizeEndLatest}
+                onColumnsReorder={onColumnsReorderLatest}
+                sortColumns={sortColumns}
+                onSortColumnsChange={onSortColumnsChangeLatest}
                 activeCellIdx={
-                  activePosition.rowIdx === minRowIdx + index ? activePosition.idx : undefined
+                  activePosition.rowIdx === mainHeaderRowIdx ? activePosition.idx : undefined
                 }
                 setPosition={selectHeaderCellLatest}
+                shouldFocusGrid={!activePositionIsInActiveBounds}
+                direction={direction}
               />
-            ))}
-            <HeaderRow
-              headerRowClass={headerRowClass}
-              rowIdx={headerRowsCount}
-              mapViewportColumns={mapViewportColumns}
-              onColumnResize={handleColumnResizeLatest}
-              onColumnResizeEnd={handleColumnResizeEndLatest}
-              onColumnsReorder={onColumnsReorderLatest}
-              sortColumns={sortColumns}
-              onSortColumnsChange={onSortColumnsChangeLatest}
-              activeCellIdx={
-                activePosition.rowIdx === mainHeaderRowIdx ? activePosition.idx : undefined
-              }
-              setPosition={selectHeaderCellLatest}
-              shouldFocusGrid={!activePositionIsInActiveBounds}
-              direction={direction}
-            />
-          </HeaderRowSelectionContext>
-        </HeaderRowSelectionChangeContext>
-        {rows.length === 0 && noRowsFallback ? (
-          noRowsFallback
-        ) : (
-          <>
-            {topSummaryRows?.map((row, rowIdx) => {
-              const gridRowStart = headerRowsCount + 1 + rowIdx;
-              const summaryRowIdx = mainHeaderRowIdx + 1 + rowIdx;
-              const isSummaryRowActive = activePosition.rowIdx === summaryRowIdx;
-              const top = headerRowsHeight + summaryRowHeight * rowIdx;
+            </HeaderRowSelectionContext>
+          </HeaderRowSelectionChangeContext>
+          {rows.length === 0 && noRowsFallback ? (
+            noRowsFallback
+          ) : (
+            <>
+              {topSummaryRows?.map((row, rowIdx) => {
+                const gridRowStart = headerRowsCount + 1 + rowIdx;
+                const summaryRowIdx = mainHeaderRowIdx + 1 + rowIdx;
+                const isSummaryRowActive = activePosition.rowIdx === summaryRowIdx;
+                const isPositionOnRow = isSummaryRowActive && activePosition.idx === -1;
+                const top = headerRowsHeight + summaryRowHeight * rowIdx;
 
-              return (
-                <SummaryRow
-                  key={rowIdx}
-                  aria-rowindex={gridRowStart}
-                  rowIdx={summaryRowIdx}
-                  gridRowStart={gridRowStart}
-                  row={row}
-                  top={top}
-                  bottom={undefined}
-                  mapViewportColumns={mapViewportColumns}
-                  activeCellIdx={isSummaryRowActive ? activePosition.idx : undefined}
-                  isTop
-                  setActivePosition={setPositionLatest}
-                  isTreeGrid={isTreeGrid}
-                />
-              );
-            })}
-            <RowSelectionChangeContext value={selectRowLatest}>
-              {getViewportRows()}
-            </RowSelectionChangeContext>
-            {bottomSummaryRows?.map((row, rowIdx) => {
-              const gridRowStart = headerAndTopSummaryRowsCount + rows.length + rowIdx + 1;
-              const summaryRowIdx = rows.length + rowIdx;
-              const isSummaryRowActive = activePosition.rowIdx === summaryRowIdx;
-              const top =
-                clientHeight > totalRowHeight
-                  ? gridHeight - summaryRowHeight * (bottomSummaryRowsCount - rowIdx)
-                  : undefined;
-              const bottom =
-                top === undefined
-                  ? summaryRowHeight * (bottomSummaryRowsCount - 1 - rowIdx)
-                  : undefined;
+                return (
+                  <SummaryRow
+                    key={rowIdx}
+                    aria-rowindex={gridRowStart}
+                    tabIndex={isTreeGrid ? (isPositionOnRow ? 0 : -1) : undefined}
+                    className={isPositionOnRow ? rowActiveClassname : undefined}
+                    rowIdx={summaryRowIdx}
+                    gridRowStart={gridRowStart}
+                    row={row}
+                    top={top}
+                    bottom={undefined}
+                    mapViewportColumns={mapViewportColumns}
+                    activeCellIdx={isSummaryRowActive ? activePosition.idx : undefined}
+                    isTop
+                    setActivePosition={setPositionLatest}
+                  />
+                );
+              })}
+              <RowSelectionChangeContext value={selectRowLatest}>
+                {getViewportRows()}
+              </RowSelectionChangeContext>
+              {bottomSummaryRows?.map((row, rowIdx) => {
+                const gridRowStart = headerAndTopSummaryRowsCount + rows.length + rowIdx + 1;
+                const summaryRowIdx = rows.length + rowIdx;
+                const isSummaryRowActive = activePosition.rowIdx === summaryRowIdx;
+                const isPositionOnRow = isSummaryRowActive && activePosition.idx === -1;
+                const top =
+                  clientHeight > totalRowHeight
+                    ? gridHeight - summaryRowHeight * (bottomSummaryRowsCount - rowIdx)
+                    : undefined;
+                const bottom =
+                  top === undefined
+                    ? summaryRowHeight * (bottomSummaryRowsCount - 1 - rowIdx)
+                    : undefined;
 
-              return (
-                <SummaryRow
-                  aria-rowindex={ariaRowCount - bottomSummaryRowsCount + rowIdx + 1}
-                  key={rowIdx}
-                  rowIdx={summaryRowIdx}
-                  gridRowStart={gridRowStart}
-                  row={row}
-                  top={top}
-                  bottom={bottom}
-                  mapViewportColumns={mapViewportColumns}
-                  activeCellIdx={isSummaryRowActive ? activePosition.idx : undefined}
-                  isTop={false}
-                  setActivePosition={setPositionLatest}
-                  isTreeGrid={isTreeGrid}
-                />
-              );
-            })}
-          </>
-        )}
+                return (
+                  <SummaryRow
+                    aria-rowindex={ariaRowCount - bottomSummaryRowsCount + rowIdx + 1}
+                    key={rowIdx}
+                    tabIndex={isTreeGrid ? (isPositionOnRow ? 0 : -1) : undefined}
+                    className={isPositionOnRow ? rowActiveClassname : undefined}
+                    rowIdx={summaryRowIdx}
+                    gridRowStart={gridRowStart}
+                    row={row}
+                    top={top}
+                    bottom={bottom}
+                    mapViewportColumns={mapViewportColumns}
+                    activeCellIdx={isSummaryRowActive ? activePosition.idx : undefined}
+                    isTop={false}
+                    setActivePosition={setPositionLatest}
+                  />
+                );
+              })}
+            </>
+          )}
+        </TreeGridContext>
       </DataGridRenderersContext>
 
       {lastStartFrozenColumnIndex > -1 &&

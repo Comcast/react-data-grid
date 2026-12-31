@@ -25,6 +25,8 @@ import type { DataGridProps } from './DataGrid';
 import { useRenderers } from './DataGridRenderersContext';
 import GroupedRow from './GroupedRow';
 import { defaultRenderRow } from './Row';
+import { rowActiveClassname } from './style/row';
+import { TreeGridContext } from './TreeGridContext';
 
 /**
  * All {@linkcode DataGridProps} are supported except those listed above. The `columns` prop only supports `Column[]` (no column groups). When `rowHeight` is a function, it receives {@linkcode RowHeightArgs} instead of just the row, and `onCellKeyDown` and `onActivePositionChange` receive group rows too. Additional props are listed below:
@@ -36,7 +38,6 @@ import { defaultRenderRow } from './Row';
 export interface TreeDataGridProps<R, SR = unknown, K extends Key = Key> extends Omit<
   DataGridProps<R, SR, K>,
   | 'columns'
-  | 'role'
   | 'aria-rowcount'
   | 'rowHeight'
   | 'onFill'
@@ -239,7 +240,6 @@ export function isGroupRow<R>(row: R | GroupRow<R>): row is GroupRow<R> {
  *
  * - `onFill` - Drag-fill is disabled for tree grids
  * - `isRowSelectionDisabled` - Row selection disabling is not available
- * - `role` - `TreeDataGrid` manages the ARIA role
  * - `aria-rowcount` - `TreeDataGrid` manages the ARIA row count
  *
  * **Caveats:**
@@ -632,7 +632,6 @@ export function TreeDataGrid<R, SR = unknown, K extends Key = Key>({
       draggedOverCellIdx,
       activeCellEditor,
       isRowSelectionDisabled,
-      isTreeGrid,
       ...rowProps
     }: RenderRowProps<R, SR>
   ) {
@@ -650,7 +649,8 @@ export function TreeDataGrid<R, SR = unknown, K extends Key = Key>({
       );
     }
 
-    const { rowIdx } = rowProps;
+    const { rowIdx, activeCellIdx } = rowProps;
+    const isPositionOnRow = activeCellIdx === -1;
     let rowKey = key;
     let ariaRowIndex = rowProps['aria-rowindex'];
     let ariaLevel: number | undefined;
@@ -677,6 +677,9 @@ export function TreeDataGrid<R, SR = unknown, K extends Key = Key>({
       'aria-level': ariaLevel,
       'aria-setsize': ariaSetSize,
       'aria-posinset': ariaPosInSet,
+      // rows are focusable in a tree grid: passed as DOM props, so custom row renderers can spread them
+      tabIndex: isPositionOnRow ? 0 : -1,
+      className: isPositionOnRow ? rowActiveClassname : undefined,
       row,
       rowClass,
       onCellMouseDown,
@@ -686,37 +689,40 @@ export function TreeDataGrid<R, SR = unknown, K extends Key = Key>({
       onRowChange,
       draggedOverCellIdx,
       activeCellEditor,
-      isRowSelectionDisabled,
-      isTreeGrid
+      isRowSelectionDisabled
     });
   }
 
   return (
-    <DataGrid<R, SR>
-      {...props}
-      role="treegrid"
-      aria-rowcount={
-        rowsCount + 1 + (props.topSummaryRows?.length ?? 0) + (props.bottomSummaryRows?.length ?? 0)
-      }
-      columns={columns}
-      // The rows include group rows. `DataGrid` passes them to `onCellKeyDown` and
-      // `onActivePositionChange`, which are typed with `TreeCellKeyDownArgs` and
-      // `TreePositionChangeArgs`; the other props that receive rows are either wrapped here
-      // to handle group rows, or never called with one
-      rows={rows as R[]}
-      rowHeight={rowHeight}
-      getRowKey={getRowKey}
-      onRowsChange={handleRowsChange}
-      selectedRows={selectedRows}
-      onSelectedRowsChange={onSelectedRowsChange}
-      onCellKeyDown={handleKeyDown}
-      onCellCopy={handleCellCopy}
-      onCellPaste={rawOnCellPaste ? handleCellPaste : undefined}
-      renderers={{
-        ...renderers,
-        renderRow
-      }}
-    />
+    <TreeGridContext value>
+      <DataGrid<R, SR>
+        {...props}
+        aria-rowcount={
+          rowsCount +
+          1 +
+          (props.topSummaryRows?.length ?? 0) +
+          (props.bottomSummaryRows?.length ?? 0)
+        }
+        columns={columns}
+        // The rows include group rows. `DataGrid` passes them to `onCellKeyDown` and
+        // `onActivePositionChange`, which are typed with `TreeCellKeyDownArgs` and
+        // `TreePositionChangeArgs`; the other props that receive rows are either wrapped here
+        // to handle group rows, or never called with one
+        rows={rows as R[]}
+        rowHeight={rowHeight}
+        getRowKey={getRowKey}
+        onRowsChange={handleRowsChange}
+        selectedRows={selectedRows}
+        onSelectedRowsChange={onSelectedRowsChange}
+        onCellKeyDown={handleKeyDown}
+        onCellCopy={handleCellCopy}
+        onCellPaste={rawOnCellPaste ? handleCellPaste : undefined}
+        renderers={{
+          ...renderers,
+          renderRow
+        }}
+      />
+    </TreeGridContext>
   );
 }
 

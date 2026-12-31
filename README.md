@@ -865,6 +865,8 @@ renderers?: Maybe<Renderers<R, SR>>;
 
 Custom renderers for cells, rows, and other components.
 
+A custom renderer that renders its own row element must spread the DOM props it receives, e.g., `tabIndex`, `className`, and `aria-*` attributes, onto that element. This is how row focus reaches it in a `TreeDataGrid`, which passes the active row's `tabIndex` and `rdg-row-active` class as DOM props.
+
 **Example:**
 
 ```tsx
@@ -971,16 +973,6 @@ style?: React.CSSProperties | undefined;
 
 Custom styles for the grid.
 
-###### `role?`
-
-```tsx
-role?: React.AriaRole | undefined;
-```
-
-ARIA role for the grid container.
-
-**Default:** `'grid'`
-
 ###### `aria-label?`
 
 ```tsx
@@ -1073,7 +1065,6 @@ The following `DataGrid` props are not supported in `TreeDataGrid`:
 
 - `onFill` - Drag-fill is disabled for tree grids
 - `isRowSelectionDisabled` - Row selection disabling is not available
-- `role` - `TreeDataGrid` manages the ARIA role
 - `aria-rowcount` - `TreeDataGrid` manages the ARIA row count
 
 **Caveats:**
@@ -2277,7 +2268,6 @@ interface RenderRowProps<R, SR = unknown>
   activeCellEditor: ReactElement<EditCellProps<R, SR>> | undefined;
   onRowChange: (column: CalculatedColumn<R, SR>, rowIdx: number, newRow: R) => void;
   rowClass: Maybe<(row: R, rowIdx: number) => Maybe<string>>;
-  isTreeGrid: boolean;
 }
 ```
 
