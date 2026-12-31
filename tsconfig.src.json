@@ -3,7 +3,8 @@
   "compilerOptions": {
     "declarationMap": true,
     "lib": ["ESNext", "DOM"],
-    "noEmit": false
+    "noEmit": false,
+    "noUncheckedIndexedAccess": true
   },
   "include": ["src/**/*"]
 }
