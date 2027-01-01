@@ -918,6 +918,18 @@ export interface ColumnWidth {
 export type ColumnWidths = ReadonlyMap<string, ColumnWidth>;
 
 /**
+ * The size of the grid.
+ *
+ * @see {@linkcode DataGridProps.initialSize | initialSize} prop on `<DataGrid />`
+ */
+export interface GridSize {
+  /** The width in pixels */
+  readonly inlineSize: number;
+  /** The height in pixels */
+  readonly blockSize: number;
+}
+
+/**
  * Text direction of the grid.
  *
  * @see {@linkcode DataGridProps.direction | direction} prop on `<DataGrid />`

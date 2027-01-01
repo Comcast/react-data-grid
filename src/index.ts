@@ -69,4 +69,10 @@ export type {
   FillEvent
 } from './types';
 export type { DataGridHandle } from './DataGrid';
-export type { SetActivePositionOptions, ColumnWidths, ColumnWidth, Direction } from './types';
+export type {
+  SetActivePositionOptions,
+  ColumnWidths,
+  ColumnWidth,
+  GridSize,
+  Direction
+} from './types';
